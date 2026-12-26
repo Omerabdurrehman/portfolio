@@ -1,581 +1,390 @@
-/* ═══════════════════════════════════════
-   OMER PORTFOLIO — script.js
-═══════════════════════════════════════ */
-
-/* ── project data ─────────────────── */
-const PROJECTS = [
-  {
-    title: "Smart Stock Predictor",
-    desc:  "Full-stack AI investment app for PSX and global markets. Random Forest price prediction, dual FinBERT/VADER sentiment pipeline, Gemini chatbot, portfolio tracker, bond calculator, options pricing — Flutter frontend, FastAPI backend, deployed on Render with Firebase auth.",
-    tags:  ["Python","Flutter","FastAPI","FinBERT","VADER","Gemini","Firebase","Render"],
-    imgs:  ["assets/stockprediction-1.jpeg","assets/stockprediction-2.jpeg","assets/stockprediction-3.jpeg","assets/stockprediction-4.jpeg","assets/stockprediction-5.jpeg","assets/stockprediction-6.jpeg","assets/stockprediction-7.jpeg","assets/stockprediction-8.jpeg","assets/stockprediction-9.jpeg","assets/stockprediction-10.jpeg","assets/stockprediction-11.jpeg","assets/stockprediction-12.jpeg","assets/stockprediction-13.jpeg","assets/stockprediction-14.jpeg","assets/stockprediction-15.jpeg","assets/stockprediction-16.jpeg","assets/stockprediction-17.jpeg"],
-    feats: ["Random Forest Price Prediction","FinBERT + VADER Sentiment","Gemini AI Chatbot","PSX + Global Markets","Portfolio Tracker","Options & Bond Pricing","Firebase Authentication","Render Cloud Deployment"]
-  },
-  {
-    title: "Automated Greenhouse",
-    desc:  "AT89C51 microcontroller-based greenhouse monitoring and automation system. Reads temperature and humidity from sensors in real time, controls fans and irrigation pump automatically, and shows live status on a 16x2 LCD. Built as an embedded systems project.",
-    tags:  ["AT89C51","C","Sensors","LCD","Embedded"],
-    imgs:  ["assets/greenhouse1.png","assets/greenhouse2.png"],
-    feats: ["Real-time Temperature Sensing","Humidity Monitoring","Automated Irrigation","Automated Fan Control","LCD Status Display","AT89C51 MCU"]
-  },
-  {
-    title: "AdaptaFlow — Smart Traffic Controller",
-    desc:  "4-way adaptive traffic controller using two Arduino boards in an I2C master/slave setup. LDR sensors detect night conditions and switch to dim mode automatically. Potentiometer lets you dial in green-light timing. Emergency button overrides all signals. LCD shows active phase. Piezo buzzer alerts transitions. Designed and simulated entirely in Tinkercad.",
-    tags:  ["Arduino","I2C","C++","Tinkercad","LDR","LCD"],
-    imgs:  ["assets/traffic1.png","assets/traffic2.png","assets/traffic3.png"],
-    feats: ["Dual-Arduino I2C Master/Slave","LDR Auto Night Mode","Emergency Override Button","Adjustable Green Timing","I2C LCD Display","Piezo Buzzer","Tinkercad Simulation"]
-  },
-  {
-    title: "Smart Water Tank Controller",
-    desc:  "Arduino-based water level monitoring using HC-SR04 ultrasonic sensor. Calculates fill percentage, shows it on LCD, lights up colour-coded LEDs (empty/mid/full), and switches the pump relay automatically. Also includes an interactive browser-based cause-effect simulator showing what happens at each level in real time.",
-    tags:  ["Arduino","HC-SR04","IoT","C++","LCD","Relay"],
-    imgs:  ["assets/water1.png","assets/water2.png","assets/water3.png"],
-    feats: ["HC-SR04 Ultrasonic Sensing","Fill % LCD Display","Tri-color LED Indicators","Automated Pump Relay","Interactive Web Simulator","IoT System Design"]
+'use strict';
+(() => {
+const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>[...root.querySelectorAll(s)];
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const narrow=matchMedia('(max-aspect-ratio: 1/1), (max-width: 720px)');
+const screens=$$('.screen'),journey=$('#journey'),stage=$('#stage'),cosmos=$('#cosmos'),town=$('#town'),study=$('#study');
+const sky=$('#sparkles'),ctx=sky.getContext('2d'),earth=$('#earth'),skyline=$('#town img'),flare=$('#flare');
+const room=$('#room'),stills=$('#stills'),shade=$('#shade'),bar=$('.deskbar');
+const main=$('#mainNav'),menu=$('#menu'),lamp=$('#lighting'),drawer=$('#drawer'),details=$('#drawerContent');
+const links=$$('header a[href^="#"],.deskbar a');
+const email='omerrehman000@gmail.com';
+const photos=[],fallbackPins={cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88]};
+const ids=screens.map(s=>s.id).concat('about');
+const mobilePath='M40 291 L230 219 L450 150 L390 75 L700 0';
+const path=$('#trajectory'),widePath=path.getAttribute('d');
+let w=innerWidth,h=innerHeight,unit=0,scrollStart=0,step=0,lastStep=-1,pointerX=0,pointerY=0,px=0,py=0,active=-1;
+let skyTimer=0,needsUpdate=true,viewer=null,booted=false,light=false,raf=0,move=0,orbital=0,typing=false;
+let seed=91;const random=()=>((seed=seed*16807%2147483647)/2147483647);
+const stars=Array.from({length:1350},()=>[random(),random(),random()**4*1.3+.21,random()*9,random()*1.2+.16]);
+const dust=Array.from({length:1350},()=>[random()*6.283,random()**.66,random()*1.8+.25,random()]);
+function skyFrame(now,t){
+  ctx.clearRect(0,0,w,h);
+  const count=Math.round(w<730?510:1260);
+  const sec=reduce.matches?0:now*.001;
+  ctx.fillStyle='#e6efff';
+  for(let i=0;i<count;i++){
+    const [a,b,r,k,f]=stars[i];
+    const x=(a*w+sec*.89*r+px*5*r+w)%w,y=b*h+py*4*r;
+    const strength=clamp(.12+.29*t+(b<.24?.07:0));
+    ctx.globalAlpha=strength*(.66+.34*Math.sin(sec*f+k));
+    ctx.fillRect(x,y,r,r);
   }
-];
-
-/* ── per-card slider state ─────────── */
-const cardSlides = {}; // {wrapperId: currentIdx}
-
-function initCardSliders() {
-  document.querySelectorAll('.proj-imgs').forEach(wrap => {
-    const id = wrap.id;
-    const slides = wrap.querySelector('.img-slides');
-    const imgs = slides.querySelectorAll('img');
-    cardSlides[id] = 0;
-
-    // build dots
-    const dotsWrap = document.getElementById('dots-' + id.split('-')[1]);
-    if (!dotsWrap) return;
-    dotsWrap.innerHTML = '';
-    imgs.forEach((_, i) => {
-      const d = document.createElement('button');
-      d.className = 'idot' + (i === 0 ? ' on' : '');
-      d.addEventListener('click', e => { e.stopPropagation(); gotoCard(id, i); });
-      dotsWrap.appendChild(d);
-    });
-
-    // hide prev/next if only 1 image
-    if (imgs.length <= 1) {
-      wrap.querySelectorAll('.slide-btn').forEach(b => b.style.display = 'none');
-      dotsWrap.style.display = 'none';
-    }
-  });
-}
-
-function slideImg(e, wrapperId, dir) {
-  e.stopPropagation();
-  const wrap  = document.getElementById(wrapperId);
-  const imgs  = wrap.querySelectorAll('.img-slides img');
-  const total = imgs.length;
-  const next  = ((cardSlides[wrapperId] || 0) + dir + total) % total;
-  gotoCard(wrapperId, next);
-}
-
-function gotoCard(wrapperId, idx) {
-  const wrap   = document.getElementById(wrapperId);
-  const slides = wrap.querySelector('.img-slides');
-  const n      = wrap.querySelectorAll('.img-slides img').length;
-  cardSlides[wrapperId] = idx;
-  slides.style.transform = `translateX(-${idx * 100}%)`;
-
-  const dotNum = wrapperId.split('-')[1];
-  const dots   = document.querySelectorAll(`#dots-${dotNum} .idot`);
-  dots.forEach((d, i) => d.classList.toggle('on', i === idx));
-}
-
-/* ── project filter ────────────────── */
-function filterProjects(btn) {
-  document.querySelectorAll('.filt').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const f = btn.dataset.f;
-  document.querySelectorAll('.proj-card').forEach(card => {
-    const cats = card.dataset.cats || '';
-    card.classList.toggle('hidden', f !== 'all' && !cats.includes(f));
-  });
-}
-
-/* ── modal ─────────────────────────── */
-let mgIdx = 0, mgCurrent = 0;
-
-function openModal(idx) {
-  mgCurrent = idx;
-  mgIdx = 0;
-  const p = PROJECTS[idx];
-
-  // tags
-  document.getElementById('mTags').innerHTML =
-    p.tags.map(t => `<span class="proj-tags"><span>${t}</span></span>`).join('');
-
-  document.getElementById('mTitle').textContent = p.title;
-  document.getElementById('mDesc').textContent  = p.desc;
-
-  // features
-  document.getElementById('mFeats').innerHTML =
-    p.feats.map(f => `<span class="mf"><i class="fas fa-check"></i>${f}</span>`).join('');
-
-  // gallery slides
-  const track = document.getElementById('mgTrack');
-  track.innerHTML = p.imgs.map((src, i) => `
-    <div class="mg-slide">
-      <img src="${src}" alt="${p.title} ${i+1}"
-           onerror="this.src='https://placehold.co/820x460/141418/6366f1?text=${encodeURIComponent(p.title)}'">
-    </div>`).join('');
-
-  // dots
-  const dots = document.getElementById('mgDots');
-  dots.innerHTML = p.imgs.map((_, i) =>
-    `<button class="mgdot${i===0?' on':''}" onclick="mgGoto(${i})"></button>`).join('');
-
-  // thumbnails
-  const thumbs = document.getElementById('mThumbs');
-  thumbs.innerHTML = p.imgs.map((src, i) => `
-    <div class="mthumb${i===0?' on':''}" onclick="mgGoto(${i})">
-      <img src="${src}" alt="thumb ${i+1}"
-           onerror="this.src='https://placehold.co/70x48/141418/6366f1?text=${i+1}'">
-    </div>`).join('');
-
-  mgUpdateTrack();
-  document.getElementById('modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeModal() {
-  document.getElementById('modal').classList.remove('open');
-  document.body.style.overflow = '';
-}
-function closeModalOutside(e) {
-  if (e.target === document.getElementById('modal')) closeModal();
-}
-
-function mgNav(dir) {
-  const total = PROJECTS[mgCurrent].imgs.length;
-  mgIdx = (mgIdx + dir + total) % total;
-  mgUpdateTrack();
-}
-function mgGoto(i) {
-  mgIdx = i;
-  mgUpdateTrack();
-}
-function mgUpdateTrack() {
-  document.getElementById('mgTrack').style.transform = `translateX(-${mgIdx * 100}%)`;
-  document.querySelectorAll('.mgdot').forEach((d,i) => d.classList.toggle('on', i===mgIdx));
-  document.querySelectorAll('.mthumb').forEach((d,i) => d.classList.toggle('on', i===mgIdx));
-}
-
-document.addEventListener('keydown', e => {
-  if (!document.getElementById('modal').classList.contains('open')) return;
-  if (e.key === 'Escape')      closeModal();
-  if (e.key === 'ArrowRight')  mgNav(1);
-  if (e.key === 'ArrowLeft')   mgNav(-1);
-});
-
-// touch swipe for modal
-let mTouchX = 0;
-document.getElementById('mgTrack')?.addEventListener('touchstart', e => mTouchX = e.touches[0].clientX, {passive:true});
-document.getElementById('mgTrack')?.addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - mTouchX;
-  if (Math.abs(dx) > 40) mgNav(dx < 0 ? 1 : -1);
-});
-
-/* ── skills tabs ────────────────────── */
-let skillsTriggered = false;
-function switchTab(btn, tab) {
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  const panel = document.getElementById('p-' + tab);
-  panel.classList.add('active');
-  setTimeout(() => fillBars(panel), 30);
-}
-function fillBars(panel) {
-  (panel || document.querySelector('.tab-panel.active'))
-    ?.querySelectorAll('.skill-row').forEach(row => {
-      row.querySelector('.sr-fill').style.width = row.dataset.p + '%';
-    });
-}
-
-/* ── nav + scroll ──────────────────── */
-const navEl = document.getElementById('nav');
-function onScroll() {
-  navEl.classList.toggle('solid', window.scrollY > 20);
-
-  // active nav link
-  let current = '';
-  document.querySelectorAll('section[id]').forEach(s => {
-    if (window.scrollY >= s.offsetTop - 90) current = s.id;
-  });
-  document.querySelectorAll('.nl').forEach(a => {
-    a.classList.toggle('act', a.dataset.s === current);
-  });
-
-  // skills bar trigger
-  const skillsSec = document.getElementById('skills');
-  if (skillsSec && !skillsTriggered) {
-    const rect = skillsSec.getBoundingClientRect();
-    if (rect.top < window.innerHeight - 80) {
-      skillsTriggered = true;
-      fillBars(null);
-    }
-  }
-
-  // reveal on scroll
-  document.querySelectorAll('.reveal:not(.in)').forEach(el => {
-    if (el.getBoundingClientRect().top < window.innerHeight - 60) el.classList.add('in');
-  });
-}
-window.addEventListener('scroll', onScroll, {passive:true});
-
-/* ── nav smooth scroll ────────────── */
-document.querySelectorAll('a[href^="#"]').forEach(a => {
-  a.addEventListener('click', e => {
-    const target = document.querySelector(a.getAttribute('href'));
-    if (!target) return;
-    e.preventDefault();
-    target.scrollIntoView({behavior:'smooth'});
-  });
-});
-
-/* ── hamburger / drawer ────────────── */
-let drawerOpen = false;
-function toggleMenu() {
-  drawerOpen = !drawerOpen;
-  document.getElementById('drawer').classList.toggle('open', drawerOpen);
-  document.getElementById('drawerBg').classList.toggle('show', drawerOpen);
-  document.getElementById('menuBtn').classList.toggle('open', drawerOpen);
-}
-function closeDrawer() {
-  drawerOpen = false;
-  document.getElementById('drawer').classList.remove('open');
-  document.getElementById('drawerBg').classList.remove('show');
-  document.getElementById('menuBtn').classList.remove('open');
-}
-
-/* ── theme ─────────────────────────── */
-let light = false;
-document.getElementById('themeBtn').addEventListener('click', () => {
-  light = !light;
-  document.body.classList.toggle('light', light);
-  document.getElementById('themeBtn').innerHTML =
-    light ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-circle-half-stroke"></i>';
-});
-
-/* ── hero Morph Text (blur-morph word rotation) ─── */
-const ROLES = [
-  "AI-powered apps",
-  "Flutter mobile apps",
-  "ML prediction models",
-  "embedded systems",
-  "FastAPI backends",
-  "IoT projects"
-];
-let morphIdx = 0;
-function runMorphText() {
-  const el = document.getElementById('morphText');
-  if (!el) return;
-  el.textContent = ROLES[morphIdx];
-  el.classList.add('morph-in');
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('morph-in')));
-
-  setInterval(() => {
-    el.classList.add('morph-out');
-    setTimeout(() => {
-      morphIdx = (morphIdx + 1) % ROLES.length;
-      el.textContent = ROLES[morphIdx];
-      el.classList.remove('morph-out');
-      el.classList.add('morph-in');
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('morph-in')));
-    }, 380);
-  }, 2600);
-}
-
-/* ── hero badge Flip Fade Text ──────── */
-const BADGE_WORDS = ["Open to opportunities", "Actively building", "Always learning"];
-let badgeIdx = 0;
-function runBadgeFlip() {
-  const el = document.getElementById('badgeFlip');
-  if (!el) return;
-  setInterval(() => {
-    el.classList.add('ff-out');
-    setTimeout(() => {
-      badgeIdx = (badgeIdx + 1) % BADGE_WORDS.length;
-      el.textContent = BADGE_WORDS[badgeIdx];
-      el.classList.remove('ff-out');
-      el.classList.add('ff-in');
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('ff-in')));
-    }, 450);
-  }, 3200);
-}
-
-/* ── Kinetic Text Loader ────────────── */
-function hidePageLoader() {
-  const loader = document.getElementById('pageLoader');
-  if (!loader) return;
-  loader.classList.add('kl-hide');
-  setTimeout(() => loader.remove(), 600);
-}
-
-/* ── counter anim ──────────────────── */
-function runCounters() {
-  document.querySelectorAll('[data-count]').forEach(el => {
-    const target = parseInt(el.dataset.count);
-    let cur = 0;
-    const step = Math.max(1, target / 28);
-    const iv = setInterval(() => {
-      cur = Math.min(cur + step, target);
-      el.textContent = Math.floor(cur);
-      if (cur >= target) clearInterval(iv);
-    }, 38);
-  });
-}
-
-/* ── form ───────────────────────────── */
-function submitForm(e) {
-  e.preventDefault();
-  const btn = document.getElementById('submitBtn');
-  btn.textContent = 'Sending…';
-  btn.disabled = true;
-  setTimeout(() => {
-    btn.style.display = 'none';
-    document.getElementById('formOk').style.display = 'flex';
-    e.target.reset();
-  }, 1600);
-}
-
-/* ── add reveal class to elements ───── */
-function setupReveal() {
-  document.querySelectorAll(
-    '.fact-card, .proj-card, .tl-card, .contact-row, .skill-row'
-  ).forEach((el, i) => {
-    el.classList.add('reveal');
-    el.style.transitionDelay = (i % 6) * 0.06 + 's';
-  });
-}
-
-/* ══════════════════════════════════════════════
-   NEW — interactive layer
-══════════════════════════════════════════════ */
-
-/* ── Glow Border Cards (cursor-tracking radial glow) ── */
-function initGlowCards() {
-  const selector = '.fact-card, .proj-card, .contact-row, .tl-card, .contact-form';
-  document.querySelectorAll(selector).forEach(el => {
-    el.classList.add('glow-card');
-    el.addEventListener('mousemove', e => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    });
-  });
-}
-
-/* ── Radial Glow Buttons (track cursor position) ── */
-function initGlowButtons() {
-  document.querySelectorAll('.btn-solid, .cv-btn').forEach(btn => {
-    btn.addEventListener('mousemove', e => {
-      const r = btn.getBoundingClientRect();
-      btn.style.setProperty('--gx', (e.clientX - r.left) + 'px');
-      btn.style.setProperty('--gy', (e.clientY - r.top) + 'px');
-    });
-  });
-}
-
-/* ── Magnetic pull for icons / social buttons ── */
-function initMagnetic() {
-  document.querySelectorAll('.sfd, .btn-icon, .icon-btn').forEach(el => {
-    el.classList.add('magnetic');
-    el.addEventListener('mousemove', e => {
-      const r = el.getBoundingClientRect();
-      const mx = e.clientX - (r.left + r.width / 2);
-      const my = e.clientY - (r.top + r.height / 2);
-      el.style.transform = `translate(${mx * 0.35}px, ${my * 0.35}px)`;
-    });
-    el.addEventListener('mouseleave', () => { el.style.transform = ''; });
-  });
-}
-
-/* ── Spotlight Navbar ── */
-function initSpotlightNav() {
-  const wrap = document.querySelector('.nav-center');
-  if (!wrap) return;
-  wrap.addEventListener('mousemove', e => {
-    const r = wrap.getBoundingClientRect();
-    wrap.style.setProperty('--nx', (e.clientX - r.left) + 'px');
-    wrap.style.setProperty('--ny', (e.clientY - r.top) + 'px');
-    wrap.classList.add('spot-on');
-  });
-  wrap.addEventListener('mouseleave', () => wrap.classList.remove('spot-on'));
-}
-
-/* ── Tech Marquee (Logo Slider) ── */
-const MARQUEE_ITEMS = [
-  {icon:'fab fa-python',           label:'Python'},
-  {icon:'fas fa-mobile-alt',       label:'Flutter'},
-  {icon:'fas fa-server',           label:'FastAPI'},
-  {icon:'fas fa-brain',            label:'scikit-learn'},
-  {icon:'fas fa-fire-flame-curved',label:'Firebase'},
-  {icon:'fab fa-git-alt',          label:'Git'},
-  {icon:'fas fa-microchip',        label:'Arduino'},
-  {icon:'fas fa-database',         label:'MySQL'},
-  {icon:'fab fa-js',               label:'JavaScript'},
-  {icon:'fas fa-cloud',            label:'Render'},
-  {icon:'fas fa-robot',            label:'Gemini API'},
-  {icon:'fas fa-chart-line',       label:'FinBERT'}
-];
-function initMarquee() {
-  const track = document.getElementById('marqueeTrack');
-  if (!track) return;
-  const html = MARQUEE_ITEMS.map(m =>
-    `<div class="marquee-item"><i class="${m.icon}"></i><span>${m.label}</span></div>`
-  ).join('');
-  track.innerHTML = html + html; // duplicate for seamless loop
-}
-
-/* ── FAQ Accordion ── */
-function initFAQ() {
-  document.querySelectorAll('.faq-item').forEach(item => {
-    const q = item.querySelector('.faq-q');
-    const a = item.querySelector('.faq-a');
-    q.addEventListener('click', () => {
-      const isOpen = item.classList.contains('open');
-      document.querySelectorAll('.faq-item.open').forEach(other => {
-        if (other !== item) {
-          other.classList.remove('open');
-          other.querySelector('.faq-a').style.maxHeight = null;
-        }
-      });
-      item.classList.toggle('open', !isOpen);
-      a.style.maxHeight = !isOpen ? a.scrollHeight + 'px' : null;
-    });
-  });
-}
-
-/* ── Kinetic section-title reveal (wrap words, animate on scroll) ── */
-function initTitleReveal() {
-  document.querySelectorAll('.sec-title').forEach(title => {
-    const words = title.textContent.trim().split(/\s+/);
-    title.innerHTML = words.map((w, i) =>
-      `<span class="stw" style="transition-delay:${i * 0.05}s">${w}&nbsp;</span>`
-    ).join('');
-  });
-
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
+  if(orbital&&!reduce.matches){
+    const phase=(now-orbital)/1740;
+    if(phase>=1)orbital=0;
+    else{
+      const power=Math.sin(phase*Math.PI)**2,centerX=w*.5,centerY=h*.5;
+      ctx.globalAlpha=power;
+      const glow=ctx.createRadialGradient(centerX,centerY,1,centerX,centerY,w*.7);
+      glow.addColorStop(0,'#fffce2');glow.addColorStop(.08,'#efbe7d');glow.addColorStop(.34,'#222038');glow.addColorStop(1,'#060819');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#fff1d1';
+      for(const [a,r,s,k] of dust){
+        let q=a+phase*(.4+1.3*r),dist=Math.min(w*.65,h*.82)*r*(1.48-.67*phase);
+        let x=Math.cos(q)*dist,y=Math.sin(q)*dist*.42+dist*(k-.5)*.3;
+        ctx.globalAlpha=power*(.34+.6*k);
+        ctx.fillRect(centerX+x,centerY+y+x*.25,s,s);
       }
-    });
-  }, {threshold:0.4});
-  document.querySelectorAll('.sec-title').forEach(t => io.observe(t));
-}
-
-/* ── 3D tilt for project cards (Cursor Card effect) ── */
-function initCardTilt() {
-  const isFine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-  if (!isFine) return;
-  document.querySelectorAll('.proj-card').forEach(card => {
-    card.style.transformStyle = 'preserve-3d';
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform =
-        `perspective(900px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 8).toFixed(2)}deg) translateY(-4px)`;
-    });
-    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
-  });
-}
-
-/* ── Discord copy-to-clipboard (no public profile URL) ── */
-function initDiscordCopy() {
-  const DISCORD_USER = 'omer_20720';
-
-  function copy(feedbackEl, revert) {
-    navigator.clipboard?.writeText(DISCORD_USER).catch(() => {});
-    if (feedbackEl) {
-      const original = feedbackEl.textContent;
-      feedbackEl.textContent = 'Copied!';
-      feedbackEl.classList.add('copied');
-      setTimeout(() => {
-        feedbackEl.textContent = original;
-        feedbackEl.classList.remove('copied');
-      }, 1400);
     }
   }
-
-  const discordRow = document.getElementById('discordRow');
-  discordRow?.addEventListener('click', () => copy(document.getElementById('discordLabel')));
-
-  const discordFlip = document.getElementById('discordFlip');
-  discordFlip?.addEventListener('click', () => copy(document.getElementById('discordTip')));
+  ctx.globalAlpha=1;
 }
-
-/* ── Project card polish: shine sweep, featured ribbon, icon tags ── */
-const TAG_ICONS = {
-  python:'fab fa-python', flutter:'fas fa-mobile-alt', fastapi:'fas fa-server',
-  finbert:'fas fa-comment-dots', vader:'fas fa-face-smile', gemini:'fas fa-robot',
-  firebase:'fas fa-fire-flame-curved', render:'fas fa-cloud',
-  at89c51:'fas fa-microchip', c:'fas fa-code', 'c++':'fas fa-code',
-  sensors:'fas fa-satellite-dish', lcd:'fas fa-tv', embedded:'fas fa-microchip',
-  arduino:'fas fa-microchip', i2c:'fas fa-network-wired', tinkercad:'fas fa-cube',
-  ldr:'fas fa-sun', 'hc-sr04':'fas fa-wave-square', iot:'fas fa-satellite', relay:'fas fa-toggle-on'
-};
-const CAT_ICONS = { ai:'fas fa-brain', mobile:'fas fa-mobile-alt', embedded:'fas fa-microchip' };
-
-function initProjectCards() {
-  document.querySelectorAll('.proj-card').forEach((card, i) => {
-    // shine sweep overlay
-    const imgsWrap = card.querySelector('.proj-imgs');
-    if (imgsWrap && !imgsWrap.querySelector('.proj-shine')) {
-      const shine = document.createElement('div');
-      shine.className = 'proj-shine';
-      imgsWrap.appendChild(shine);
-    }
-    // featured ribbon on flagship project
-    if (i === 0 && imgsWrap && !imgsWrap.querySelector('.proj-featured')) {
-      const ribbon = document.createElement('div');
-      ribbon.className = 'proj-featured';
-      ribbon.innerHTML = '<i class="fas fa-star"></i> Featured';
-      imgsWrap.appendChild(ribbon);
-    }
-    // icon-ify tags
-    card.querySelectorAll('.proj-tags span').forEach(span => {
-      if (span.querySelector('i')) return;
-      const key = span.textContent.trim().toLowerCase();
-      const icon = TAG_ICONS[key] || 'fas fa-tag';
-      span.innerHTML = `<i class="${icon}"></i>${span.textContent}`;
+function resize(){
+  w=stage.clientWidth;h=stage.clientHeight;unit=journey.offsetHeight/11;
+  scrollStart=journey.getBoundingClientRect().top+scrollY;
+  const d=Math.min(devicePixelRatio,1.55);
+  sky.width=w*d;sky.height=h*d;ctx.setTransform(d,0,0,d,0,0);
+  path.setAttribute('d',narrow.matches?mobilePath:widePath);
+  placeFallback();lastStep=-1;requestDraw();
+}
+function placeFallback(){
+  if(viewer)return;
+  let sw=Math.max(w,h*16/9),sh=sw*9/16;
+  for(const [key,[u,v]] of Object.entries(fallbackPins)){
+    let el=$('[data-pin='+key+']');
+    el.style.setProperty('--x',(sw*(u/100-.5)+w/2)+'px');el.style.setProperty('--y',(sh*(v/100-.5)+h/2)+'px');
+  }
+}
+function ensurePhoto(i){
+  if(photos[i]||i<0||i>6)return;
+  let im=new Image();im.alt='';im.decoding='async';im.src='assets/room-'+i+'.webp';
+  im.dataset.camera=i;im.style.objectPosition=i?'69% center':'center center';
+  im.onload=()=>{lastStep=-1;requestDraw()};stills.appendChild(im);photos[i]=im;
+}
+function fallback(){
+  viewer=null;room.style.opacity=0;placeFallback();lastStep=-1;requestDraw();
+}
+function loadRoom(){
+  if(booted)return;
+  booted=true;ensurePhoto(0);
+  if(reduce.matches||navigator.connection?.saveData)return;
+  import('./viewer.js').then(m=>m.mount(room,fallback)).then(scene=>{
+    viewer=scene;lastStep=-1;requestDraw();
+  }).catch(error=>{console.info("Using rendered studio.",error.message);fallback()});
+}
+function paintRoom(progress,now){
+  const idx=Math.floor(progress),frac=progress-idx;
+  if(!viewer||reduce.matches){
+    ensurePhoto(idx);ensurePhoto(idx+1);ensurePhoto(idx-1);
+    let nearest=photos.reduce((best,im,i)=>im.complete&&im.naturalWidth&&Math.abs(i-progress)<Math.abs(best-progress)?i:best,100);
+    photos.forEach((im,i)=>{
+      let weight=Math.abs(i-progress);
+      im.style.opacity=weight<1?String(1-weight):'0';
+      if(nearest<7&&(!photos[idx]?.complete||!photos[idx]?.naturalWidth||(frac>.01&&!photos[idx+1]?.complete)))im.style.opacity=i===nearest?'1':'0';
     });
-    // icon-ify category badges
-    card.querySelectorAll('.cat-badge').forEach(badge => {
-      if (badge.querySelector('i')) return;
-      const key = badge.textContent.trim().toLowerCase();
-      const icon = CAT_ICONS[key] || 'fas fa-tag';
-      badge.innerHTML = `<i class="${icon}"></i>${badge.textContent}`;
-    });
+  }
+  if(viewer&&!reduce.matches){
+    try{viewer.paint(progress,px,py,light,now);room.style.opacity=1}
+    catch(_){fallback()}
+  }else room.style.opacity=0;
+  shade.style.setProperty('--veil',(.085+smooth(.08,.75,progress)*.84).toFixed(3));
+}
+function show(el,opacity){
+  const visible=opacity>.002;
+  el.style.visibility=visible?'visible':'hidden';el.style.opacity=visible?Math.min(1,opacity):0;
+}
+function highlight(id){
+  for(let a of links){
+    const target=a.getAttribute('href').slice(1);
+    if(target===id||(id==='why'&&target==='skills'))a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  }
+}
+function activate(i){
+  if(active===i)return;
+  active=i;highlight(ids[i]);document.body.classList.toggle('about',i===11);
+  screens.forEach((s,j)=>{
+    s.classList.toggle('on',j===i);s.inert=j!==i;s.setAttribute('aria-hidden',j!==i?'true':'false');
   });
+  bar.inert=i<4||i>10;
 }
-
-/* ── init ───────────────────────────── */
-window.addEventListener('DOMContentLoaded', () => {
-  initCardSliders();
-  setupReveal();
-  runMorphText();
-  runBadgeFlip();
-  runCounters();
-  initGlowCards();
-  initGlowButtons();
-  initMagnetic();
-  initSpotlightNav();
-  initMarquee();
-  initFAQ();
-  initTitleReveal();
-  initCardTilt();
-  initDiscordCopy();
-  initProjectCards();
-  onScroll(); // run once to set initial states
+function draw(now){
+  raf=0;clearTimeout(skyTimer);
+  const raw=clamp((scrollY-scrollStart)/unit,0,12);
+  const low=Math.floor(raw),fraction=raw-low;
+  const next=low+(reduce.matches?Math.round(fraction):smooth(.18,.82,fraction));
+  step=Math.min(10,next);
+  const cur=raw>=10.94?11:Math.round(step);
+  const kinetic=!reduce.matches&&(Math.abs(px-pointerX)+Math.abs(py-pointerY)>.001);
+  if(kinetic){px+=(pointerX-px)*.115;py+=(pointerY-py)*.115}
+  if(reduce.matches){px=py=0}
+  if(needsUpdate||step!==lastStep||kinetic||typing||orbital){
+    needsUpdate=false;
+    activate(cur);
+    const visible=step<1.995;
+    const fly=smooth(1.07,2,step),down=smooth(0,1,step),indoor=smooth(3.37,3.76,step);
+    show(cosmos,1-smooth(1.44,1.91,step));show(town,smooth(1.38,1.87,step)*(1-smooth(3.52,3.8,step)));
+    show(study,indoor);show(flare,smooth(3.22,3.51,step)*(1-smooth(3.58,3.91,step))*.92);
+    if(visible){
+      const shift=.559*down-.76*fly;
+      earth.style.transform='translate3d('+(-px*6)+'px,'+(shift*h+py*4)+'px,0) scale('+(1.021+fly*3.75)+')';
+      earth.style.maskImage=down>.06?'linear-gradient(transparent,black 21%)':'none';
+      path.style.strokeDasharray=step>.97?'none':'1';$('#trajectory').style.strokeDashoffset=1-smooth(.37,.97,step);
+    }
+    if(step>=1.35&&step<=3.95){
+      const travel=smooth(2,3,step),end=smooth(3.04,3.65,step);
+      skyline.style.transform='scale('+(1.018+.68*travel+4.4*end+.31*(1-fly))+') translate3d('+px*.42+'%,'+py*.3+'%,0)';
+    }
+    if(step>=1.4)loadRoom();
+    if(step>=3.12)paintRoom(clamp(step-4,0,6),now);
+    for(let i=0;i<screens.length;i++){
+      const s=screens[i],delta=i-step;
+      let strength=1-smooth(.09,.565,Math.abs(delta));
+      if(i===0&&orbital)strength*=1-Math.sin(Math.PI*clamp((now-orbital)/1740))**2;
+      show(s,strength);
+      if(strength>.001)s.style.transform=delta===0?'none':'translate3d(0,'+(delta*11)+'%,0)';
+    }
+    show(bar,smooth(3.65,3.95,step));
+    lastStep=step;
+  }
+  if(step<2)skyFrame(now,smooth(0,1,step));
+  if(!document.hidden){
+    if(kinetic||orbital||typing)requestFrame();
+    else if(step<1.99&&!reduce.matches&&!drawer.open)skyTimer=setTimeout(requestFrame,40);
+  }
+}
+function requestFrame(){if(!raf)raf=requestAnimationFrame(draw)}
+function requestDraw(){needsUpdate=true;requestFrame()}
+function toggleMenu(on){
+  main.classList.toggle('open',on);menu.setAttribute('aria-expanded',String(on));menu.setAttribute('aria-label',on?'Close menu':'Open menu');
+}
+function go(id,record=true,immediate=false){
+  const i=ids.indexOf(id);if(i<0)return;
+  toggleMenu(false);clearTimeout(settleTimer);
+  if(record&&location.hash!=='#'+id)history.pushState({section:id},'','#'+id);
+  const y=scrollStart+unit*i;
+  const pos=scrollY,dist=y-pos;
+  const duration=clamp(Math.abs(dist)/unit*390+340,445,1150);
+  cancelAnimationFrame(move);move=0;
+  const start=performance.now();
+  if(id==='home'&&Math.abs(pos)<4&&!reduce.matches&&!immediate)orbital=start;
+  else orbital=0;
+  if(immediate||reduce.matches||Math.abs(dist)<4){
+    scrollTo(0,y);requestDraw();return;
+  }
+  if(Math.abs(dist)>unit*2.65){
+    stage.animate([{opacity:1},{opacity:.18},{opacity:1}],{duration:480,easing:'ease-in-out'});
+    const jump=now=>{
+      if(now-start<200){move=requestAnimationFrame(jump);return}
+      scrollTo(0,y);move=0;requestDraw();
+    };move=requestAnimationFrame(jump);return;
+  }
+  function tween(now){
+    let p=clamp((now-start)/duration),q=p<.5?4*p*p*p:1-(-2*p+2)**3/2;
+    scrollTo(0,pos+q*dist);requestDraw();move=p<1?requestAnimationFrame(tween):0;
+  }
+  move=requestAnimationFrame(tween);
+}
+function interrupt(){if(move){cancelAnimationFrame(move);move=0}}
+addEventListener('wheel',interrupt,{passive:true});
+addEventListener('touchstart',interrupt,{passive:true});
+addEventListener('resize',resize);
+let settleTimer=0,previousY=scrollY;
+addEventListener('scroll',()=>{
+  requestDraw();clearTimeout(settleTimer);
+  let direction=scrollY-previousY;previousY=scrollY;
+  if(move||drawer.open||!direction)return;
+  settleTimer=setTimeout(()=>{
+    const t=(scrollY-scrollStart)/unit,portion=t-Math.floor(t);
+    if(!move&&!drawer.open&&t>0&&t<10&&portion>.24&&portion<.76){
+      go(ids[direction>=0?Math.ceil(t):Math.floor(t)],false);
+    }
+  },235);
+},{passive:true});
+addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||reduce.matches)return;
+  pointerX=clamp(e.clientX/w-.5,-.5,.5);pointerY=clamp(e.clientY/h-.5,-.5,.5);requestDraw()
+},{passive:true});
+document.addEventListener('visibilitychange',requestDraw);
+reduce.addEventListener('change',()=>{orbital=0;resize()});
+menu.addEventListener('click',()=>toggleMenu(!main.classList.contains('open')));
+lamp.addEventListener('click',()=>{
+  light=!light;document.body.classList.toggle('light',light);
+  lamp.setAttribute('aria-pressed',String(light));lamp.title=light?'Switch to night':'Switch to daylight';lamp.setAttribute('aria-label',lamp.title);requestDraw();
 });
-
-window.addEventListener('load', () => {
-  setTimeout(hidePageLoader, 400);
+document.addEventListener('click',e=>{
+  if(!e.target.closest('header'))toggleMenu(false);
+  const a=e.target.closest('a[href^="#"]');
+  if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const id=a.getAttribute('href').slice(1);
+  if(ids.includes(id)){e.preventDefault();if(drawer.open)drawer.close();go(id)}
 });
+document.addEventListener('keydown',e=>{
+  if(drawer.open)return;
+  if(e.key==='Escape'){toggleMenu(false);return}
+  if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(['PageDown','PageUp','ArrowDown','ArrowUp','Home','End'].includes(e.key))interrupt();
+  if(['PageDown','PageUp','ArrowDown','ArrowUp'].includes(e.key)&&active<11){
+    e.preventDefault();go(ids[clamp(active+(['PageDown','ArrowDown'].includes(e.key)?1:-1),0,11)]);
+  }
+});
+$('.playing').addEventListener('click',e=>{
+  const el=e.currentTarget;el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));
+});
+const aliases={timeline:'experience',work:'projects',journey:'experience',intro:'home'};
+function byHash(){let id=location.hash.slice(1)||'home';go(aliases[id]||id,false,true)}
+history.scrollRestoration='manual';
+addEventListener('popstate',byHash);
+resize();
+if(location.hash)byHash();
+addEventListener('load',()=>{resize();if(location.hash&&scrollY<5)byHash()},{once:true});
+
+
+const gallery=[
+  [2,'Home and quick actions'],[14,'Market overview'],[5,'Watchlist'],[8,'Prediction pipeline'],
+  [9,'Forecast summary'],[10,'Price history'],[11,'Trading volume'],[17,'Company comparisons'],[7,'Finance assistant']
+];
+const projects=[
+ ['Smart Stock Predictor','Machine learning · Flutter · FastAPI',
+  'I trained a Random Forest on price history and technical indicators, then paired it with financial headlines scored by FinBERT and VADER. A FastAPI service delivers the results to a 17-screen Flutter app with Firebase authentication.',
+  '<p>I built the dashboard to show the forecast alongside its inputs. The app is a research prototype.</p><div class="gallery"><button aria-label="Previous screenshot" data-shift="-1">‹</button><img src="assets/stockprediction-2.jpeg" alt="Home and quick actions"><button aria-label="Next screenshot" data-shift="1">›</button></div><span class="shotlabel" aria-live="polite">1 / 9 · Home and quick actions</span><p><a href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">Earlier Market Pulse project on GitHub</a></p>'],
+ ['Waste Detection','Computer vision · YOLOv8',
+  'I trained an object detector to locate common types of waste. I used a Colab GPU, inspected errors by class and tested the detector on images it had never seen.',
+  '<p>The model reached 85.6% mean average precision at a 0.5 overlap threshold and 66.5% averaged across thresholds from 0.5 to 0.95.</p>'],
+ ['Portfolio-Pilot','Python · Ollama · Local language models',
+  'I built a workflow that takes technical project notes and drafts README files, portfolio entries and LinkedIn posts. Separate steps extract project facts, write the drafts and check the output. Ollama runs the language model locally.'],
+ ['AdaptaFlow','Arduino · I²C · C++',
+  'I linked two Arduino boards over I²C to manage a four-way intersection. A light sensor switches the system into night mode, and a state machine keeps the controls responsive while the signals change.',
+  '<img alt="AdaptaFlow circuit with Arduino, LEDs and LCD" src="assets/traffic1.png" loading="lazy">'],
+ ['Advanced Greenhouse Controller','Embedded C · AT89C51 · ADC0804',
+  'I connected temperature and humidity sensors to a microcontroller and displayed readings on a 16 × 2 LCD. Status LEDs give a quick way to check conditions inside the greenhouse.',
+  '<img alt="Greenhouse controller circuit schematic" src="assets/greenhouse1.png" loading="lazy">'],
+ ['Water Level Controller','Arduino · Ultrasonic sensing',
+  'I used an ultrasonic sensor to track the water level in a tank. The controller switches the pump at set levels and uses LEDs, a buzzer and an LCD to report changes.',
+  '<img alt="Water tank circuit with Arduino and an ultrasonic sensor" src="assets/water1.png" loading="lazy">'],
+ ['Fire Alert Prototype','Microcontrollers · AT89C51',
+  'I connected a fire sensor to an AT89C51 microcontroller, displayed the sensor state on an LCD and programmed a buzzer to sound when the sensor triggered.']
+];
+const sections={
+  paper:[
+    ['IEEE ICES&T 2026 · Conference presentation','Smart Stock Predictor','A Next-Generation AI Platform for Sentiment-Aware Predictive Financial Intelligence'],
+    ['Research question','Do headlines help predict the next close?','I compared a Random Forest using technical indicators with one that also read financial news through FinBERT and VADER. The conference experiment covered Apple and Microsoft over 60 trading days each.'],
+    ['Method','One trading day at a time','For each test day, I trained on earlier observations, made the next prediction and moved the training window forward. I used the previous close as a baseline.'],
+    ['Follow-up study','Separating the effect of the target from the effect of news','I expanded the price tests to ten companies and 252 out-of-sample days per company. Changing the target from the next price to the next log return materially reduced error, even with the same input features. That makes it difficult to attribute the original improvement to sentiment alone.'],
+    ['In the app','Making the forecast inspectable','I put the forecast beside historical prices and a summary of the model inputs. <a href="#projects">Explore the app</a>']
+  ],
+  jobs:[
+    ['Oct – Nov 2026','AI/ML Intern · Datheon','I prepared datasets in Python, compared algorithms and investigated which changes improved model performance.'],
+    ['Sep – Oct 2026','AI/ML Intern · ARCH Technologies','I cleaned and analysed data, built machine learning models in Python and evaluated their predictions.'],
+    ['Aug – Sep 2026','AI/ML Intern · Punjab Information Technology Board','I worked on data preprocessing, model evaluation and computer vision with Python and deep learning frameworks.'],
+    ['Jul – Aug 2025','Flutter Intern · Punjab Information Technology Board','I built cross-platform features, integrated app screens with backend services and improved responsiveness.'],
+    ['Jun – Aug 2024','Junior Game Developer · PK Gaming Technologies','I prototyped interfaces, worked on frontend and backend features and documented website designs.'],
+    ['2022 – 2026','BSc Computer Systems Engineering','The Islamia University of Bahawalpur, Pakistan']
+  ],
+  stack:[
+    ['Machine learning','Python, scikit-learn & TensorFlow','Training Random Forest models, building lagged features and evaluating forecasts on chronological test sets.'],
+    ['Computer vision','YOLOv8 & Google Colab','Training an object detector and checking how often it missed or confused different kinds of waste.'],
+    ['Natural language processing','FinBERT, VADER & Ollama','Scoring financial headlines and running local language models for documentation.'],
+    ['Applications','Flutter, Dart, FastAPI & Firebase','Connecting a mobile interface to a Python prediction service, with authenticated accounts and interactive charts.'],
+    ['Embedded systems','C, C++, Arduino & AT89C51','Reading sensors, coordinating two controllers over I²C and implementing non-blocking control logic.']
+  ]
+};
+const titles={paper:'Research',jobs:'Experience',stack:'Skills',work:'Selected projects',letter:'Write to Omer'};
+const ink=$('#paperInk');
+function paperText(text){
+  viewer?.type(text);
+  ink.style.display=viewer&&!reduce.matches?'none':'block';
+  const span=Math.max(w,h*16/9),height=span*9/16;
+  ink.style.width=span*.282+'px';ink.style.height=height*.213+'px';
+  ink.style.left=(w*.69-span*.138)+'px';ink.style.top=(h*.5-height*.395)+'px';
+  ink.style.fontSize=clamp(span*.012,14,23)+'px';
+  ink.textContent=text;
+  ink.scrollTop=ink.scrollHeight;
+  requestDraw();
+}
+let shot=0,toastTimer=0,typedTimer=0;
+const letter='<form id="letterForm"><div><strong>To &nbsp; '+email+'</strong><p>Write a note here, then review and send it in your email app.</p></div><label>Your name<input name="sender" autocomplete="name" maxlength="80" required placeholder="Name"></label><label>Subject<input name="subject" required maxlength="100" placeholder="Role, company or research idea"></label><label>Message<textarea name="body" rows="5" required maxlength="850" placeholder="Hi Omer,"></textarea></label><div class="actions"><button class="pill solid" type="submit">Open email app</button><button type="button" class="textlink" id="copyDraft">Copy draft</button></div><div id="feedback" role="status"></div></form>';
+let draft={};
+function openPanel(name){
+  $('#drawerTitle').textContent=titles[name];
+  if(name==='work'){
+    shot=0;
+    details.innerHTML=projects.map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+(extra||'')+'</details>').join('');
+  }else if(name==='letter'){
+    details.innerHTML=letter;
+    const form=$('#letterForm');
+    for(let key in draft)form.elements[key].value=draft[key];
+    const body=()=>form.elements.body.value.trim()+'\n\n'+form.elements.sender.value.trim();
+    form.addEventListener('input',()=>{
+      draft=Object.fromEntries(new FormData(form));
+      paperText(draft.body);typing=true;requestDraw();clearTimeout(typedTimer);
+      typedTimer=setTimeout(()=>{typing=false;requestDraw()},210);
+    });
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      const subject=form.elements.subject.value.trim();
+      if(!subject||!form.elements.body.value.trim()||!form.elements.sender.value.trim()){$('#feedback').textContent='Please fill in your name, subject and message.';return}
+      location.href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body());
+      $('#feedback').textContent='If your email app didn’t open, copy the draft and paste it into your email service.';
+    });
+    $('#copyDraft').addEventListener('click',async()=>{
+      const ok=await copyText('To: '+email+'\nSubject: '+form.elements.subject.value+'\n\n'+body());
+      $('#feedback').textContent=ok?'Draft copied.':'Select and copy the message above.';
+    });
+  }else details.innerHTML=sections[name].map(([sub,title,txt])=>'<section><small>'+sub+'</small><h3>'+title+'</h3><p>'+txt+'</p></section>').join('');
+  drawer.classList.toggle('letter',name==='letter');drawer.showModal();drawer.scrollTop=0;if(name==='letter')paperText(draft.body||'');
+}
+for(const el of $$('[data-open]'))el.addEventListener('click',()=>openPanel(el.dataset.open));
+$('#close').onclick=()=>drawer.close();
+drawer.addEventListener('click',e=>{
+  if(e.target===drawer){
+    const r=drawer.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)drawer.close()
+  }
+  let dir=e.target.closest('[data-shift]');if(dir)nextShot(Number(dir.dataset.shift))
+});
+drawer.addEventListener('close',()=>{paperText('');drawer.classList.remove('letter');requestDraw()});
+function nextShot(dir){
+  shot=(shot+dir+gallery.length)%gallery.length;
+  const [n,alt]=gallery[shot];
+  const im=$('.gallery img');if(!im)return;
+  im.src='assets/stockprediction-'+n+'.jpeg';im.alt=alt;
+  $('.shotlabel').textContent=(shot+1)+' / '+gallery.length+' · '+alt;
+}
+drawer.addEventListener('keydown',e=>{
+  if(!$('.gallery')||!$('details').open)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();nextShot(e.key==='ArrowRight'?1:-1)}
+});
+let startTouch=0;
+drawer.addEventListener('touchstart',e=>{startTouch=e.touches[0].clientX},{passive:true});
+drawer.addEventListener('touchend',e=>{
+  const diff=e.changedTouches[0].clientX-startTouch;
+  if(e.target.closest('.gallery')&&Math.abs(diff)>45)nextShot(diff<0?1:-1)
+},{passive:true});
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);return true}
+  catch{
+    let tmp=document.createElement('textarea');tmp.value=text;tmp.style.cssText='position:fixed;opacity:0;left:0;top:0';
+    (drawer.open?drawer:document.body).append(tmp);tmp.select();let ok=false;
+    try{ok=document.execCommand('copy')}catch{}
+    tmp.remove();return ok;
+  }
+}
+$('.copy').onclick=async()=>{
+  const msg=$('#status');msg.textContent=await copyText(email)?'Email address copied':'Select the address to copy it';
+  msg.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>msg.classList.remove('show'),2400)
+};
+})();
