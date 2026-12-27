@@ -42,15 +42,18 @@ export async function mount(canvas,showFallback){
   canvas.addEventListener('webglcontextlost',showFallback,{once:true});
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.025,54);
   const {room,materials,orb,keys,paper}=buildRoom();
-  const loader=new THREE.TextureLoader();
+  // The renderer runs entirely in a module worker. Flip at decode time since
+  // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap sources.
+  const loader=new THREE.ImageBitmapLoader().setOptions({imageOrientation:'flipY',premultiplyAlpha:'none'});
   await Promise.all(Object.entries({portrait:'profile.jpeg',planet:'globe-day.jpg',screen:'lab.webp'}).map(async ([key,file])=>{
-    const tx=await loader.loadAsync('assets/'+file);
+    const tx=new THREE.Texture(await loader.loadAsync('assets/'+file));
+    tx.flipY=false;tx.needsUpdate=true;
     tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
     if(key==='portrait'){tx.repeat.set(.65,.84);tx.offset.set(.185,.068)}
     if(key==='planet'){tx.repeat.set(1,1);tx.offset.set(0,0);tx.wrapS=THREE.RepeatWrapping}
     materials.get(key).map=tx;
   }));
-  const sheet=document.createElement('canvas');sheet.width=600;sheet.height=380;
+  const sheet=new OffscreenCanvas(600,380);
   const pen=sheet.getContext('2d'),paperMap=new THREE.CanvasTexture(sheet);
   paperMap.colorSpace=THREE.SRGBColorSpace;materials.get('paper').map=paperMap;
   function typeText(text=''){
@@ -84,13 +87,15 @@ export async function mount(canvas,showFallback){
   const shelfLight=bulb(3.52,3.63,-1.7,0xff9241,2.7,2.5);
   const underLight=bulb(-.14,.64,-1.14,0xff5d13,4.5,3.15);
   const skyLight=bulb(.33,2.8,-.89,0x809aff,3.9,3.92);
-  const pts=Object.entries({...pins,lamp:[-2.56,2.425,-.36],kite:[1.94,3.41,-2.37]}).map(([k,p])=>[document.querySelector('[data-pin='+k+']'),new THREE.Vector3(...p)]);
+  const pts=Object.entries({...pins,lamp:[-2.56,2.425,-.36],kite:[1.94,3.41,-2.37]}).map(([k,p])=>[k,new THREE.Vector3(...p)]);
   const eye=new THREE.Vector3(),aim=new THREE.Vector3(),aux=new THREE.Vector3(),vec=new THREE.Vector3();
   const mix=(a,b,t)=>a+(b-a)*t;
   let center;
+  const markers={};
   const globeCenter=orb.getWorldPosition(new THREE.Vector3());
   let lastW=0,lastH=0,lastS=-1,lastX=0,lastY=0,lastLight=null,pressed,typingTime=0;
   return {
+    markers,
     type(text){
       typeText(text);
       if(pressed)pressed.position.y+=.018;
@@ -98,12 +103,11 @@ export async function mount(canvas,showFallback){
       typingTime=performance.now()+145;
       lastS=-1;
     },
-    paint(progress,x,y,light,time){
-      const w=canvas.clientWidth,h=canvas.clientHeight;
+    paint(progress,x,y,light,time,w,h,dpr){
       if(pressed&&time>=typingTime){pressed.position.y+=.018;pressed=null;lastS=-1}
       if(w===lastW&&h===lastH&&lastS===progress&&Math.abs(x-lastX)<.002&&Math.abs(y-lastY)<.002&&lastLight===light)return center;
       if(w!==lastW||h!==lastH){
-        const ratio=Math.min(devicePixelRatio,1.28,Math.sqrt(1500000/(w*h)));
+        const ratio=Math.min(dpr,1.25,Math.sqrt(1200000/(w*h)));
         renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);lastW=w;lastH=h;
       }
       lastS=progress;lastX=x;lastY=y;
@@ -135,12 +139,38 @@ export async function mount(canvas,showFallback){
       const cx=(vec.x+1)*w*.5,cy=(1-vec.y)*h*.5;
       const depthZ=-vec.copy(globeCenter).applyMatrix4(camera.matrixWorldInverse).z;
       center=[cx,cy,h*.284/(depthZ*Math.tan(camera.fov*Math.PI/360))];
-      if(progress<.64)for(const [el,p] of pts){
+      if(progress<.2)for(const [key,p] of pts){
         vec.copy(p).project(camera);
-        el.style.setProperty('--x',((1+vec.x)*50)+'%');el.style.setProperty('--y',((1-vec.y)*50)+'%');
+        markers[key]=[(1+vec.x)*w*.5,(1-vec.y)*h*.5];
       }
       renderer.render(scene,camera);
       return center;
     }
   };
 }
+
+// Acknowledge each completed submission. The page keeps just the newest
+// camera target while this worker is busy building geometry or drawing.
+let engine,gl,fence;
+const failed=()=>self.postMessage({kind:'fallback'});
+self.onmessage=async({data:m})=>{
+  try{
+    if(m.kind==='init'){
+      engine=await mount(m.canvas,failed);
+      gl=m.canvas.getContext('webgl2');
+    }else if(m.kind==='type'){
+      engine.type(m.text);
+      return;
+    }
+    if(fence){
+      const status=gl.clientWaitSync(fence,0,0);
+      if(status===gl.TIMEOUT_EXPIRED){self.postMessage({kind:'busy'});return}
+      gl.deleteSync(fence);fence=null;
+    }
+    const {p,x,y,light,w,h,dpr}=m;
+    const center=engine.paint(p,x,y,light,performance.now(),w,h,dpr);
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    gl.flush();
+    self.postMessage({kind:'frame',p,center,markers:p<.2?engine.markers:null});
+  }catch{failed()}
+};

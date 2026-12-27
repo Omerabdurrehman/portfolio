@@ -4,10 +4,25 @@
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){z-index:2}
 #home,#why,#work{isolation:isolate;position:relative}
-#homeStage,#whyStage,#workStage{transform-origin:center 49%;overflow:clip}
-#workStage{transform-origin:73% 47%}
-.passing,.passing *{pointer-events:none!important}
-#stardust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+/* Keep every section in the scroll tree. Only the art moves relative to it. */
+#homeStage,#whyStage,#workStage{overflow:clip;contain:paint}
+.earthView,.cityView{position:absolute;inset:0;overflow:hidden}
+.cityView{z-index:-2;pointer-events:none;transform-origin:72% 48%}
+#workStage:after{content:'';position:absolute;inset:auto 0 0;height:12svh;background:linear-gradient(transparent,var(--bg));pointer-events:none;z-index:-1}
+#stardust{position:fixed;top:0;left:0;opacity:0;pointer-events:none;z-index:8}
+@media (prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:view()){
+  #home{view-timeline-name:--home}
+  #why{view-timeline-name:--stars}
+  #work{view-timeline-name:--street}
+  .earthView{animation:liftEarth linear both;animation-timeline:--home;animation-range:exit 0% exit 100%}
+  #whyStage .stars{animation:flyThrough linear both;animation-timeline:--stars;animation-range:cover 0% cover 100%}
+  .cityView{animation:approachCity linear both;animation-timeline:--street;animation-range:cover 0% cover 100%}
+ }
+}
+@keyframes liftEarth{from{transform:none}to{transform:translateY(8%) scale(1.19)}}
+@keyframes flyThrough{0%{transform:scale(1.34) rotate(-6deg)}50%{transform:scale(1.02)}100%{transform:scale(1.35) rotate(6deg)}}
+@keyframes approachCity{0%{transform:translateY(-5%) scale(1.14)}50%{transform:none}100%{transform:translateY(9%) scale(1.26)}}
 #office{background:transparent}
 header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 .menu-contact{display:none}
@@ -16,7 +31,7 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 .lab-open svg{color:var(--gold);animation:glimmer 4s ease-in-out infinite}
 .lab-open:hover{color:var(--gold)}
 @keyframes glimmer{0%,45%,100%{transform:scale(1)}68%{transform:scale(1.22) rotate(90deg)}}
-#homeStage .hero{translate:var(--dx,0px) var(--dy,0px);transition:translate .5s var(--ease);opacity:calc(1 - var(--exit,0))}
+#homeStage .hero{translate:var(--dx,0px) var(--dy,0px);transition:translate .5s var(--ease)}
 #homeStage .stars{translate:calc(var(--dx,0px) * -1) var(--dy,0px);transition:translate .86s var(--ease)}
 #homeStage h1{width:max-content;white-space:nowrap}
 #homeStage h1 i{display:inline-block;font-style:normal}
@@ -27,13 +42,12 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 #home.present h1 b{animation-delay:300ms}
 @keyframes rise{0%{transform:translateY(.25em) scale(.65) rotateX(58deg);opacity:0}60%{opacity:1}100%{transform:none}}
 #home.present .hero p{animation:roleIn 1.1s .35s var(--ease) backwards}
-@keyframes roleIn{from{opacity:0;transform:translateY(16px);letter-spacing:.45em}}
+@keyframes roleIn{from{opacity:0;transform:translateY(16px);scale:.88}}
 #homeStage #spinHint{background:#08193880;color:#fff;box-shadow:none;pointer-events:auto;border:1px solid #ceebff6b;border-radius:44px;gap:9px;padding:8px 15px;transition:transform .29s,background .3s,opacity .32s;font-weight:700;font-size:.84rem}
 #spinHint svg{width:25px}
 #spinHint span:first-of-type{font-weight:400}
 #spinHint i{width:3px;height:3px;background:var(--sun);border-radius:50%}
 #homeStage #spinHint:hover{background:#061530d9;transform:scale(1.05)}
-#homeStage .corners{opacity:calc(1 - var(--exit,0))}
 .corners .heroControls{position:absolute;display:flex;flex-direction:row;align-items:center;left:50%;bottom:0;transform:translateX(-50%);gap:8px;pointer-events:auto}
 .heroControls #playTour,.heroControls #explore{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#03143477;border:1px solid #dce9ff83;border-radius:34px;font-size:.91rem;font-weight:700;color:white;gap:8px;height:46px;padding:0 19px;transition:background .22s,color .22s}
 .heroControls #explore{position:static;transform:none;padding:0;width:46px}
@@ -48,7 +62,7 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 #tour button[data-tour=pause]:hover{background:#fff3cd}
 #tour [data-tour=pause]{background:var(--sun);color:#08132b;font-size:.9rem;font-weight:700}
 #tour .tourState{font-size:.84rem;font-weight:700;padding:0 13px 0 5px;border-right:1px solid #fff4;min-width:137px;text-align:center}
-#tour i{width:var(--pct);background:var(--sun);height:3px;position:absolute;left:0;bottom:0}
+#tour i{width:100%;transform:scaleX(0);transform-origin:left;background:var(--sun);height:3px;position:absolute;left:0;bottom:0}
 .touring .heroControls,.touring .deskbar.show{visibility:hidden}
 #whyStage .chooseStar{position:absolute;right:var(--pad);top:calc(var(--bar) + 8svh);color:var(--soft);font-size:.95rem}
 .constellation a.selected b,.constellation a:hover b{color:var(--accent)}
@@ -61,11 +75,10 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 #why.present .constellation a:nth-of-type(3),#work.present .cases button:nth-child(3),.present .details .actions,.present .details>.pill,#about.present .edu{animation-delay:230ms}
 #why.present .constellation a:nth-of-type(4),#about.present .network{animation-delay:340ms}
 #why.present .constellation a:nth-of-type(5),#about.present .note{animation-delay:450ms}
-@keyframes arriveItem{from{translate:0 26px;opacity:0}}
+@keyframes arriveItem{from{translate:0 22px;opacity:.46}}
 #why.present h2,#work.present h2,#office .screen.present h2{animation:heading .78s var(--ease) backwards}
-@keyframes heading{from{clip-path:inset(0 100% 0 0);translate:-24px 0;opacity:.1}to{clip-path:inset(-10% -10% -10% 0);translate:0}}
+@keyframes heading{from{transform:translate3d(-28px,12px,0);opacity:.55}}
 .cityActions{gap:12px}
-#whyStage>:is(h2,.constellation,.caption,.chooseStar,.next),#workStage .showcase{opacity:calc(1 - var(--exit,0))}
 .cases button{position:relative}
 .cases button:before{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
 .cases button:hover:before{transform:scaleX(1)}
@@ -78,7 +91,7 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 #studio .deskPrompt{align-self:center;font-size:.93rem;letter-spacing:-.023em;background:var(--glass);color:var(--paper);border-radius:30px;padding:10px 18px}
 #studio .panControls{display:none}
 .pins a,.pins button{z-index:2;pointer-events:auto}
-.pins button{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#0a162fab;border:1px solid #ffdf91;color:var(--sun);position:absolute;top:var(--y);left:var(--x);transform:translate(-50%,-50%);transition:background .25s;box-shadow:0 0 24px #ffd58077}
+.pins button{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#0a162fab;border:1px solid #ffdf91;color:var(--sun);position:absolute;top:0;left:0;transform:translate(-50%,-50%);transition:background .25s;box-shadow:0 0 24px #ffd58077}
 .pins button:hover{background:#ffda80;color:#05143a}
 .pins a{transition:background .2s,scale .32s var(--ease)}
 .pins a:hover{scale:1.09}

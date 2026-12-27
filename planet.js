@@ -85,7 +85,7 @@ if(typeof document==='undefined'){
     const atlas=document.getElementById('atlas'),marker=document.getElementById('cityPin');
     const devices=[earth,orb,atlas];let rotating=!less.matches;
     let worker,send,waiting=false,visible=earth,angle=72,target=72,velocity=0,t=0,frame=0;
-    let drag=null,hold=0,hoverX,mode,drawTime=0;
+    let scrolling=false,drag=null,hold=0,hoverX,mode,drawTime=0;
     const last=new Map();
     function notify(s){
       if(s==='failed'){
@@ -135,7 +135,7 @@ if(typeof document==='undefined'){
     }
     try{
       if(window.OffscreenCanvas&&window.Worker&&HTMLCanvasElement.prototype.transferControlToOffscreen){
-        worker=new Worker(new URL('planet.js?v=3',document.baseURI));
+        worker=new Worker(new URL('planet.js?v=4',document.baseURI));
         worker.onmessage=e=>notify(e.data);
         worker.onerror=()=>{if(worker)fallback()};
         send=(m,transfers=[])=>worker.postMessage(m,transfers);
@@ -143,10 +143,11 @@ if(typeof document==='undefined'){
       register();
     }catch{fallback()}
     new ResizeObserver(()=>{if(width!==home.clientWidth||height!==home.clientHeight)resize()}).observe(home);
-    function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(tick)}
+    function autoPaused(){return scrolling&&visible===earth&&!drag}
+    function wake(){if(!frame&&visible&&!document.hidden&&!autoPaused())frame=requestAnimationFrame(tick)}
     function tick(now){
       frame=0;
-      if(!visible||document.hidden)return;
+      if(!visible||document.hidden||autoPaused())return;
       const auto=!less.matches&&visible===earth||rotating&&visible===atlas;
       const dt=Math.min(.044,(now-t)*.001);t=now;
       if(!drag){
@@ -191,7 +192,7 @@ if(typeof document==='undefined'){
       c.addEventListener('pointerdown',e=>{
         if(!e.isPrimary||e.button!==0)return;
         show(c);c.setPointerCapture(e.pointerId);velocity=0;
-        drag={el:c,id:e.pointerId,x:e.clientX,x0:e.clientX,y0:e.clientY,max:0,time:performance.now(),factor:c===earth?145/Math.min(1250,width):172/Math.max(115,c.clientWidth)};
+        drag={el:c,id:e.pointerId,x:e.clientX,x0:e.clientX,y0:e.clientY,max:0,time:performance.now(),factor:c===earth?145/Math.min(1250,width):172/Math.max(80,c.getBoundingClientRect().width)};
         c.classList.add('dragging');if(c===earth)home.classList.add('active');
         wake();
       });
@@ -207,7 +208,7 @@ if(typeof document==='undefined'){
         }else if((c!==atlas||rotating)&&e.pointerType==='mouse'&&!less.matches&&!e.buttons&&c===visible){
           if(hoverX!==undefined){
             const dx=hoverX-e.clientX;
-            target+=dx*(c===earth?42/width:(c===atlas?46:115)/Math.max(c.clientWidth,70));
+            target+=dx*(c===earth?42/width:(c===atlas?46:115)/Math.max(c.getBoundingClientRect().width,70));
             hold=now+700;wake();
           }
           hoverX=e.clientX;
@@ -227,7 +228,9 @@ if(typeof document==='undefined'){
     marker.addEventListener('focus',restMarker);
     document.addEventListener('visibilitychange',wake);less.addEventListener('change',wake);
     wake();
-    return {theme,show,atlas,rotating:()=>rotating,spin(on){rotating=on;velocity=0;hold=0;wake()},
+    return {theme,show,atlas,
+      scrolling(on){scrolling=on;if(!on)wake()},
+      rotating:()=>rotating,spin(on){rotating=on;velocity=0;hold=0;wake()},
       locate(){velocity=0;target=71.68+360*Math.round((angle-71.68)/360);hold=performance.now()+3600;wake()}};
   };
 }
