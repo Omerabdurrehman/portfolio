@@ -67,14 +67,14 @@ header #mainNav a{padding-inline:clamp(10px,.85vw,20px)}
 #whyStage .chooseStar{position:absolute;right:var(--pad);top:calc(var(--bar) + 8svh);color:var(--soft);font-size:.95rem}
 .constellation a.selected b,.constellation a:hover b{color:var(--accent)}
 .constellation a.selected i:after{content:"";border-radius:100%;position:absolute;inset:-10px;border:1.6px solid var(--accent);animation:ping 2.2s infinite}
-#why.present #trajectory{stroke-dasharray:1;animation:trace 1.65s var(--ease)}
+.constellation.present #trajectory{stroke-dasharray:1;animation:trace 1.65s var(--ease)}
 @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes ping{from{scale:.4;opacity:1}to{scale:1.35;opacity:0}}
-#why.present .constellation a,#work.present .cases button,.present .details>*,#about.present .tile{animation:arriveItem .74s var(--ease) backwards}
-#why.present .constellation a:nth-of-type(2),#work.present .cases button:nth-child(2),.present .details p,#about.present .moon{animation-delay:115ms}
-#why.present .constellation a:nth-of-type(3),#work.present .cases button:nth-child(3),.present .details .actions,.present .details>.pill,#about.present .edu{animation-delay:230ms}
-#why.present .constellation a:nth-of-type(4),#about.present .network{animation-delay:340ms}
-#why.present .constellation a:nth-of-type(5),#about.present .note{animation-delay:450ms}
+.constellation.present a,.cases.present button,.details.present>*,#about.present .tile{animation:arriveItem .74s var(--ease) backwards}
+.constellation.present a:nth-of-type(2),.cases.present button:nth-child(2),.details.present p,#about.present .moon{animation-delay:115ms}
+.constellation.present a:nth-of-type(3),.cases.present button:nth-child(3),.details.present .actions,.details.present>.pill,#about.present .edu{animation-delay:230ms}
+.constellation.present a:nth-of-type(4),#about.present .network{animation-delay:340ms}
+.constellation.present a:nth-of-type(5),#about.present .note{animation-delay:450ms}
 @keyframes arriveItem{from{translate:0 22px;opacity:.46}}
 #why.present h2,#work.present h2,#office .screen.present h2{animation:heading .78s var(--ease) backwards}
 @keyframes heading{from{transform:translate3d(-28px,12px,0);opacity:.55}}

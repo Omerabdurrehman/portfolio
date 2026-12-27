@@ -223,16 +223,17 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
       {transform:position+'scale(1.62) rotate(12deg)',opacity:0}
     ],{duration:ms,easing:'cubic-bezier(.26,.5,.5,1)'});
   }
-  // Start the reveal just before each section reaches the viewport. Keeping
-  // it revealed avoids hiding readable text on reverse or fine scrolls.
+  // Start each reveal when its content enters the viewport. Keep it visible
+  // on reverse scrolls so a change of direction never restarts the animation.
+  const revealTargets=[...sectionsOnPage,...$$('.constellation,.cases,#office .details')];
   if('IntersectionObserver' in window){
     const reveal=new IntersectionObserver(entries=>{
-      for(const {target,isIntersecting} of entries)if(isIntersecting){
+      for(const {target,intersectionRatio} of entries)if(intersectionRatio>=.08){
         target.classList.add('present');reveal.unobserve(target);
       }
-    },{rootMargin:'36px 0px'});
-    sectionsOnPage.forEach(s=>reveal.observe(s));
-  }else sectionsOnPage.forEach(s=>s.classList.add('present'));
+    },{threshold:.08});
+    revealTargets.forEach(s=>reveal.observe(s));
+  }else revealTargets.forEach(s=>s.classList.add('present'));
   function resize(w,h,positions){
     width=w;height=h;tops=positions;previousY=null;
   }
