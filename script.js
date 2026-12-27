@@ -5,267 +5,193 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const narrow=matchMedia('(max-aspect-ratio: 1/1), (max-width: 720px)');
-const screens=$$('.screen'),journey=$('#journey'),stage=$('#stage'),cosmos=$('#cosmos'),town=$('#town'),study=$('#study');
-const sky=$('#sparkles'),ctx=sky.getContext('2d'),earth=$('#earth'),skyline=$('#town img'),flare=$('#flare');
-const room=$('#room'),stills=$('#stills'),shade=$('#shade'),bar=$('.deskbar');
+const room=$('#room'),study=$('#study'),stills=$('#stills'),office=$('#office'),bar=$('.deskbar');
 const main=$('#mainNav'),menu=$('#menu'),lamp=$('#lighting'),drawer=$('#drawer'),details=$('#drawerContent');
-const links=$$('header a[href^="#"],.deskbar a');
+const links=$$('header a[href^="#"],.deskbar a'),root=document.documentElement;
 const email='omerrehman000@gmail.com';
-const photos=[],fallbackPins={cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88]};
-const ids=screens.map(s=>s.id).concat('about');
-const mobilePath='M40 291 L230 219 L450 150 L390 75 L700 0';
-const path=$('#trajectory'),widePath=path.getAttribute('d');
-let w=innerWidth,h=innerHeight,unit=0,scrollStart=0,step=0,lastStep=-1,pointerX=0,pointerY=0,px=0,py=0,active=-1;
-let skyTimer=0,needsUpdate=true,viewer=null,booted=false,light=false,raf=0,move=0,orbital=0,typing=false;
-let seed=91;const random=()=>((seed=seed*16807%2147483647)/2147483647);
-const stars=Array.from({length:1350},()=>[random(),random(),random()**4*1.3+.21,random()*9,random()*1.2+.16]);
-const dust=Array.from({length:1350},()=>[random()*6.283,random()**.66,random()*1.8+.25,random()]);
-function skyFrame(now,t){
-  ctx.clearRect(0,0,w,h);
-  const count=Math.round(w<730?510:1260);
-  const sec=reduce.matches?0:now*.001;
-  ctx.fillStyle='#e6efff';
-  for(let i=0;i<count;i++){
-    const [a,b,r,k,f]=stars[i];
-    const x=(a*w+sec*.89*r+px*5*r+w)%w,y=b*h+py*4*r;
-    const strength=clamp(.12+.29*t+(b<.24?.07:0));
-    ctx.globalAlpha=strength*(.66+.34*Math.sin(sec*f+k));
-    ctx.fillRect(x,y,r,r);
-  }
-  if(orbital&&!reduce.matches){
-    const phase=(now-orbital)/1740;
-    if(phase>=1)orbital=0;
-    else{
-      const power=Math.sin(phase*Math.PI)**2,centerX=w*.5,centerY=h*.5;
-      ctx.globalAlpha=power;
-      const glow=ctx.createRadialGradient(centerX,centerY,1,centerX,centerY,w*.7);
-      glow.addColorStop(0,'#fffce2');glow.addColorStop(.08,'#efbe7d');glow.addColorStop(.34,'#222038');glow.addColorStop(1,'#060819');
-      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-      ctx.fillStyle='#fff1d1';
-      for(const [a,r,s,k] of dust){
-        let q=a+phase*(.4+1.3*r),dist=Math.min(w*.65,h*.82)*r*(1.48-.67*phase);
-        let x=Math.cos(q)*dist,y=Math.sin(q)*dist*.42+dist*(k-.5)*.3;
-        ctx.globalAlpha=power*(.34+.6*k);
-        ctx.fillRect(centerX+x,centerY+y+x*.25,s,s);
-      }
-    }
-  }
-  ctx.globalAlpha=1;
+const earth=$('#earth'),orb=$('#orb'),mini=$('#miniWrap'),pins=$('.pins');
+const path=$('#trajectory'),widePath=path.getAttribute('d'),header=$('header');
+const fallbackPins={cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88]};
+const stops=$$('#office .screen'),sectionsOnPage=[$('#home'),$('#why'),$('#work'),...stops,$('#about')];
+let currentCamera=null,lastTime=0;
+let w,h,tops,roomTops,viewer=null,booted=false,raf=0,light=root.dataset.theme==='light',typing=false;
+let lastId='',usingWebGL=false,planets;
+try{planets=window.createPlanets()}catch{ $('#home').classList.add('no-earth') }
+study.append(pins);
+function applyTheme(){
+  const name=light?'light':'dark',prompt=light?'Switch to dark mode':'Switch to light mode';
+  root.dataset.theme=name;lamp.title=prompt;lamp.setAttribute('aria-label',prompt);
+  lamp.setAttribute('aria-pressed',String(light));$('meta[name="theme-color"]').content=light?'#dfedf9':'#040715';
+  planets?.theme(light);
+  requestDraw();
 }
-function resize(){
-  w=stage.clientWidth;h=stage.clientHeight;unit=journey.offsetHeight/11;
-  scrollStart=journey.getBoundingClientRect().top+scrollY;
-  const d=Math.min(devicePixelRatio,1.55);
-  sky.width=w*d;sky.height=h*d;ctx.setTransform(d,0,0,d,0,0);
-  path.setAttribute('d',narrow.matches?mobilePath:widePath);
-  placeFallback();lastStep=-1;requestDraw();
-}
-function placeFallback(){
-  if(viewer)return;
-  let sw=Math.max(w,h*16/9),sh=sw*9/16;
-  for(const [key,[u,v]] of Object.entries(fallbackPins)){
-    let el=$('[data-pin='+key+']');
-    el.style.setProperty('--x',(sw*(u/100-.5)+w/2)+'px');el.style.setProperty('--y',(sh*(v/100-.5)+h/2)+'px');
-  }
-}
-function ensurePhoto(i){
-  if(photos[i]||i<0||i>6)return;
-  let im=new Image();im.alt='';im.decoding='async';im.src='assets/room-'+i+'.webp';
-  im.dataset.camera=i;im.style.objectPosition=i?'69% center':'center center';
-  im.onload=()=>{lastStep=-1;requestDraw()};stills.appendChild(im);photos[i]=im;
-}
-function fallback(){
-  viewer=null;room.style.opacity=0;placeFallback();lastStep=-1;requestDraw();
-}
-function loadRoom(){
-  if(booted)return;
-  booted=true;ensurePhoto(0);
-  if(reduce.matches||navigator.connection?.saveData)return;
-  import('./viewer.js').then(m=>m.mount(room,fallback)).then(scene=>{
-    viewer=scene;lastStep=-1;requestDraw();
-  }).catch(error=>{console.info("Using rendered studio.",error.message);fallback()});
-}
-function paintRoom(progress,now){
-  const idx=Math.floor(progress),frac=progress-idx;
-  if(!viewer||reduce.matches){
-    ensurePhoto(idx);ensurePhoto(idx+1);ensurePhoto(idx-1);
-    let nearest=photos.reduce((best,im,i)=>im.complete&&im.naturalWidth&&Math.abs(i-progress)<Math.abs(best-progress)?i:best,100);
-    photos.forEach((im,i)=>{
-      let weight=Math.abs(i-progress);
-      im.style.opacity=weight<1?String(1-weight):'0';
-      if(nearest<7&&(!photos[idx]?.complete||!photos[idx]?.naturalWidth||(frac>.01&&!photos[idx+1]?.complete)))im.style.opacity=i===nearest?'1':'0';
-    });
-  }
-  if(viewer&&!reduce.matches){
-    try{viewer.paint(progress,px,py,light,now);room.style.opacity=1}
-    catch(_){fallback()}
-  }else room.style.opacity=0;
-  shade.style.setProperty('--veil',(.085+smooth(.08,.75,progress)*.84).toFixed(3));
-}
-function show(el,opacity){
-  const visible=opacity>.002;
-  el.style.visibility=visible?'visible':'hidden';el.style.opacity=visible?Math.min(1,opacity):0;
-}
-function highlight(id){
-  for(let a of links){
-    const target=a.getAttribute('href').slice(1);
-    if(target===id||(id==='why'&&target==='skills'))a.setAttribute('aria-current','location');
-    else a.removeAttribute('aria-current');
-  }
-}
-function activate(i){
-  if(active===i)return;
-  active=i;highlight(ids[i]);document.body.classList.toggle('about',i===11);
-  screens.forEach((s,j)=>{
-    s.classList.toggle('on',j===i);s.inert=j!==i;s.setAttribute('aria-hidden',j!==i?'true':'false');
-  });
-  bar.inert=i<4||i>10;
-}
-function draw(now){
-  raf=0;clearTimeout(skyTimer);
-  const raw=clamp((scrollY-scrollStart)/unit,0,12);
-  const low=Math.floor(raw),fraction=raw-low;
-  const next=low+(reduce.matches?Math.round(fraction):smooth(.18,.82,fraction));
-  step=Math.min(10,next);
-  const cur=raw>=10.94?11:Math.round(step);
-  const kinetic=!reduce.matches&&(Math.abs(px-pointerX)+Math.abs(py-pointerY)>.001);
-  if(kinetic){px+=(pointerX-px)*.115;py+=(pointerY-py)*.115}
-  if(reduce.matches){px=py=0}
-  if(needsUpdate||step!==lastStep||kinetic||typing||orbital){
-    needsUpdate=false;
-    activate(cur);
-    const visible=step<1.995;
-    const fly=smooth(1.07,2,step),down=smooth(0,1,step),indoor=smooth(3.37,3.76,step);
-    show(cosmos,1-smooth(1.44,1.91,step));show(town,smooth(1.38,1.87,step)*(1-smooth(3.52,3.8,step)));
-    show(study,indoor);show(flare,smooth(3.22,3.51,step)*(1-smooth(3.58,3.91,step))*.92);
-    if(visible){
-      const shift=.559*down-.76*fly;
-      earth.style.transform='translate3d('+(-px*6)+'px,'+(shift*h+py*4)+'px,0) scale('+(1.021+fly*3.75)+')';
-      earth.style.maskImage=down>.06?'linear-gradient(transparent,black 21%)':'none';
-      path.style.strokeDasharray=step>.97?'none':'1';$('#trajectory').style.strokeDashoffset=1-smooth(.37,.97,step);
-    }
-    if(step>=1.35&&step<=3.95){
-      const travel=smooth(2,3,step),end=smooth(3.04,3.65,step);
-      skyline.style.transform='scale('+(1.018+.68*travel+4.4*end+.31*(1-fly))+') translate3d('+px*.42+'%,'+py*.3+'%,0)';
-    }
-    if(step>=1.4)loadRoom();
-    if(step>=3.12)paintRoom(clamp(step-4,0,6),now);
-    for(let i=0;i<screens.length;i++){
-      const s=screens[i],delta=i-step;
-      let strength=1-smooth(.09,.565,Math.abs(delta));
-      if(i===0&&orbital)strength*=1-Math.sin(Math.PI*clamp((now-orbital)/1740))**2;
-      show(s,strength);
-      if(strength>.001)s.style.transform=delta===0?'none':'translate3d(0,'+(delta*11)+'%,0)';
-    }
-    show(bar,smooth(3.65,3.95,step));
-    lastStep=step;
-  }
-  if(step<2)skyFrame(now,smooth(0,1,step));
-  if(!document.hidden){
-    if(kinetic||orbital||typing)requestFrame();
-    else if(step<1.99&&!reduce.matches&&!drawer.open)skyTimer=setTimeout(requestFrame,40);
-  }
-}
-function requestFrame(){if(!raf)raf=requestAnimationFrame(draw)}
-function requestDraw(){needsUpdate=true;requestFrame()}
+lamp.onclick=()=>{
+  light=!light;applyTheme();
+  try{localStorage.setItem('omer-theme',root.dataset.theme)}catch{}
+};
 function toggleMenu(on){
   main.classList.toggle('open',on);menu.setAttribute('aria-expanded',String(on));menu.setAttribute('aria-label',on?'Close menu':'Open menu');
 }
-function go(id,record=true,immediate=false){
-  const i=ids.indexOf(id);if(i<0)return;
-  toggleMenu(false);clearTimeout(settleTimer);
-  if(record&&location.hash!=='#'+id)history.pushState({section:id},'','#'+id);
-  const y=scrollStart+unit*i;
-  const pos=scrollY,dist=y-pos;
-  const duration=clamp(Math.abs(dist)/unit*390+340,445,1150);
-  cancelAnimationFrame(move);move=0;
-  const start=performance.now();
-  if(id==='home'&&Math.abs(pos)<4&&!reduce.matches&&!immediate)orbital=start;
-  else orbital=0;
-  if(immediate||reduce.matches||Math.abs(dist)<4){
-    scrollTo(0,y);requestDraw();return;
-  }
-  if(Math.abs(dist)>unit*2.65){
-    stage.animate([{opacity:1},{opacity:.18},{opacity:1}],{duration:480,easing:'ease-in-out'});
-    const jump=now=>{
-      if(now-start<200){move=requestAnimationFrame(jump);return}
-      scrollTo(0,y);move=0;requestDraw();
-    };move=requestAnimationFrame(jump);return;
-  }
-  function tween(now){
-    let p=clamp((now-start)/duration),q=p<.5?4*p*p*p:1-(-2*p+2)**3/2;
-    scrollTo(0,pos+q*dist);requestDraw();move=p<1?requestAnimationFrame(tween):0;
-  }
-  move=requestAnimationFrame(tween);
-}
-function interrupt(){if(move){cancelAnimationFrame(move);move=0}}
-addEventListener('wheel',interrupt,{passive:true});
-addEventListener('touchstart',interrupt,{passive:true});
-addEventListener('resize',resize);
-let settleTimer=0,previousY=scrollY;
-addEventListener('scroll',()=>{
-  requestDraw();clearTimeout(settleTimer);
-  let direction=scrollY-previousY;previousY=scrollY;
-  if(move||drawer.open||!direction)return;
-  settleTimer=setTimeout(()=>{
-    const t=(scrollY-scrollStart)/unit,portion=t-Math.floor(t);
-    if(!move&&!drawer.open&&t>0&&t<10&&portion>.24&&portion<.76){
-      go(ids[direction>=0?Math.ceil(t):Math.floor(t)],false);
-    }
-  },235);
-},{passive:true});
-addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse'||reduce.matches)return;
-  pointerX=clamp(e.clientX/w-.5,-.5,.5);pointerY=clamp(e.clientY/h-.5,-.5,.5);requestDraw()
-},{passive:true});
-document.addEventListener('visibilitychange',requestDraw);
-reduce.addEventListener('change',()=>{orbital=0;resize()});
-menu.addEventListener('click',()=>toggleMenu(!main.classList.contains('open')));
-lamp.addEventListener('click',()=>{
-  light=!light;document.body.classList.toggle('light',light);
-  lamp.setAttribute('aria-pressed',String(light));lamp.title=light?'Switch to night':'Switch to daylight';lamp.setAttribute('aria-label',lamp.title);requestDraw();
-});
+menu.onclick=()=>toggleMenu(!main.classList.contains('open'));
 document.addEventListener('click',e=>{
-  if(!e.target.closest('header'))toggleMenu(false);
-  const a=e.target.closest('a[href^="#"]');
-  if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  const id=a.getAttribute('href').slice(1);
-  if(ids.includes(id)){e.preventDefault();if(drawer.open)drawer.close();go(id)}
+  if(!e.target.closest('#menu')&&main.classList.contains('open'))toggleMenu(false)
 });
 document.addEventListener('keydown',e=>{
-  if(drawer.open)return;
-  if(e.key==='Escape'){toggleMenu(false);return}
-  if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(['PageDown','PageUp','ArrowDown','ArrowUp','Home','End'].includes(e.key))interrupt();
-  if(['PageDown','PageUp','ArrowDown','ArrowUp'].includes(e.key)&&active<11){
-    e.preventDefault();go(ids[clamp(active+(['PageDown','ArrowDown'].includes(e.key)?1:-1),0,11)]);
+  if(e.key==='Escape'&&main.classList.contains('open')){toggleMenu(false);menu.focus()}
+});
+$('.playing').onclick=e=>{
+  const el=e.currentTarget,turned=el.getAttribute('aria-pressed')!=='true';
+  el.setAttribute('aria-pressed',String(turned));
+  el.setAttribute('aria-label',turned?'Show Omer’s portrait':'Turn Omer’s portrait card over');
+};
+const photos=new Map();
+function photo(i){
+  if(i<0||i>6)return;
+  const src='assets/'+(light?'light-':'dark-')+i+'.webp';
+  if(!photos.has(src)){
+    const im=new Image();im.alt='';im.decoding='async';im.dataset.camera=i;
+    im.onload=()=>{im.ready=true;requestDraw()};
+    im.src=src;photos.set(src,im);
   }
-});
-$('.playing').addEventListener('click',e=>{
-  const el=e.currentTarget;el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));
-});
-const aliases={timeline:'experience',work:'projects',journey:'experience',intro:'home'};
-function byHash(){let id=location.hash.slice(1)||'home';go(aliases[id]||id,false,true)}
-history.scrollRestoration='manual';
-addEventListener('popstate',byHash);
-resize();
-if(location.hash)byHash();
-addEventListener('load',()=>{resize();if(location.hash&&scrollY<5)byHash()},{once:true});
-
+  return photos.get(src);
+}
+function placeFallback(){
+  const sw=Math.max(w,h*16/9),sh=sw*9/16;
+  for(const [key,[u,v]] of Object.entries(fallbackPins)){
+    const el=$('[data-pin='+key+']');
+    el.style.setProperty('--x',(sw*(u/100-.5)+w/2)+'px');el.style.setProperty('--y',(sh*(v/100-.5)+h/2)+'px');
+  }
+}
+function fallback(){
+  viewer=null;usingWebGL=false;room.style.opacity=0;placeFallback();requestDraw();
+}
+function loadRoom(){
+  if(booted||narrow.matches||reduce.matches||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
+  booted=true;
+  if(!window.WebGL2RenderingContext)return;
+  const gl=room.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+  if(!gl)return;
+  import('./viewer.js?v=2').then(m=>m.mount(room,fallback)).then(scene=>{
+    viewer=scene;requestDraw();
+  }).catch(fallback);
+}
+function stillFrame(p){
+  const i=Math.round(p),chosen=photo(i);
+  if(!navigator.connection?.saveData){photo(i+1);photo(i-1)}
+  if(!chosen.ready)return false;
+  // Complete the dissolve even if the reader stops between two chapters.
+  const previous=stills.lastElementChild;
+  if(chosen!==previous){
+    if(!previous||reduce.matches)stills.replaceChildren(chosen);
+    else{
+      if(stills.firstElementChild!==previous)stills.firstElementChild.remove();
+      stills.append(chosen);
+    }
+  }
+  return true;
+}
+function renderRoom(p,now){
+  const live=!!viewer&&!reduce.matches&&!narrow.matches;
+  if(live!==usingWebGL){usingWebGL=live;room.style.opacity=live?'1':'0';if(!live)placeFallback()}
+  if(live){
+    const delta=Math.min(100,now-lastTime);lastTime=now;
+    if(currentCamera===null||Math.abs(p-currentCamera)>.78)currentCamera=p;
+    currentCamera+=(p-currentCamera)*(1-Math.exp(-delta/50));
+    if(Math.abs(p-currentCamera)>.0009)requestDraw();else currentCamera=p;
+    p=currentCamera;
+  }else currentCamera=null;
+  const at=Math.round(p),aligned=Math.abs(p-at);
+  let centre,ready=true;
+  if(live){
+    try{centre=viewer.paint(p,0,0,light,now)}
+    catch{fallback();return}
+  }else{
+    ready=stillFrame(p);
+    const high=at&&narrow.matches?h*.68:h;
+    const sw=Math.max(w,high*16/9),sh=sw*9/16;
+    centre=at===0?[w*.5+sw*.0983,h*.5+sh*.0077,sh*.096]:
+      [w*.69-sw*.408,high*.5-sh*.045,sh*.345];
+  }
+  const showPins=!narrow.matches&&p<.2;
+  pins.hidden=!showPins;
+  if(showPins)pins.style.opacity=String(1-smooth(.02,.2,p));
+  const alpha=1-smooth(.022,live?.12:.35,aligned);
+  const show=!!(ready&&centre&&(at===0||at===2)&&alpha>.02&&centre[0]>0&&centre[0]<w);
+  mini.hidden=!show;
+  if(show){
+    const [x,y,d]=centre;
+    mini.style.cssText='left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d+'px;opacity:'+alpha;
+  }
+  planets?.show(show?orb:null);
+  study.style.setProperty('--veil',smooth(0,.68,p));
+}
+function resize(){
+  w=study.clientWidth;h=study.clientHeight;
+  tops=sectionsOnPage.map(s=>s.getBoundingClientRect().top+scrollY);
+  roomTops=tops.slice(3,10);
+  path.setAttribute('d',narrow.matches?'M40 291 L160 219 L280 150 L220 75 L350 0':widePath);
+  if(!usingWebGL)placeFallback();requestDraw();
+}
+// Normal document scrolling drives navigation. Only the visible office camera
+// follows scroll progress. No wheel interception or timed position correction.
+function before(positions,y){
+  let i=positions.length-1;
+  while(i>0&&positions[i]>y)i--;
+  return i;
+}
+function draw(now){
+  raf=0;
+  if(!tops)return;
+  const y=scrollY,rel=y-roomTops[0],end=tops[10]-y;
+  const id=sectionsOnPage[before(tops,y+h*.42)].id;
+  if(lastId!==id){
+    lastId=id;
+    for(const a of links){
+      const active=a.hash==='#'+id||(id==='projects'&&a.hash==='#work');
+      if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    }
+    root.dataset.page=id;
+  }
+  header.classList.toggle('scrolled',y>h*.08);
+  const inStudio=rel>-.88*h&&end>0;
+  bar.classList.toggle('show',rel>-.24*h&&end>.86*h);
+  if(rel>-2.1*h&&end>-h){
+    if(!usingWebGL)photo(0);
+    loadRoom();
+  }
+  if(inStudio){
+    const k=before(roomTops,y);
+    const z=k===6?0:clamp((y-roomTops[k])/(roomTops[k+1]-roomTops[k]));
+    const p=k+(reduce.matches?Math.round(z):smooth(.12,.88,z));
+    renderRoom(p,now);
+  }else{currentCamera=null;planets?.show(y<h*.99?earth:null)}
+}
+function requestDraw(){if(!raf)raf=requestAnimationFrame(draw)}
+addEventListener('scroll',requestDraw,{passive:true});
+addEventListener('pageshow',resize);
+addEventListener('resize',resize,{passive:true});
+reduce.addEventListener('change',requestDraw);
+new ResizeObserver(resize).observe(office);
+applyTheme();resize();
+document.fonts.ready.then(resize);
 
 const gallery=[
   [2,'Home and quick actions'],[14,'Market overview'],[5,'Watchlist'],[8,'Prediction pipeline'],
   [9,'Forecast summary'],[10,'Price history'],[11,'Trading volume'],[17,'Company comparisons'],[7,'Finance assistant']
 ];
+function pipeline(steps){
+  return '<ol class="workflow">'+steps.map(([name,method])=>'<li><strong>'+name+'</strong><span>'+method+'</span></li>').join('')+'</ol>'
+}
 const projects=[
- ['Smart Stock Predictor','Machine learning · Flutter · FastAPI',
-  'I trained a Random Forest on price history and technical indicators, then paired it with financial headlines scored by FinBERT and VADER. A FastAPI service delivers the results to a 17-screen Flutter app with Firebase authentication.',
-  '<p>I built the dashboard to show the forecast alongside its inputs. The app is a research prototype.</p><div class="gallery"><button aria-label="Previous screenshot" data-shift="-1">‹</button><img src="assets/stockprediction-2.jpeg" alt="Home and quick actions"><button aria-label="Next screenshot" data-shift="1">›</button></div><span class="shotlabel" aria-live="polite">1 / 9 · Home and quick actions</span><p><a href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">Earlier Market Pulse project on GitHub</a></p>'],
+ ['Smart Stock Predictor','Time series · Random Forest · FinBERT',
+  'I trained a Random Forest on price history and technical indicators, then paired it with financial headlines scored by FinBERT and VADER. I evaluated forecasts one trading day at a time, keeping future observations out of each training window.',
+  pipeline([['Price history','Technical indicators'],['News headlines','FinBERT and VADER'],['Next-day forecast','Random Forest']])+'<p>I presented the study at IEEE ICES&T 2026. The prototype below shows forecasts and their inputs through a Flutter dashboard connected to FastAPI.</p><div class="gallery"><button aria-label="Previous screenshot" data-shift="-1">‹</button><img src="assets/stockprediction-2.jpeg" alt="Home and quick actions"><button aria-label="Next screenshot" data-shift="1">›</button></div><span class="shotlabel" aria-live="polite">1 / 9 · Home and quick actions</span><p><a href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">Earlier Market Pulse project on GitHub</a></p>'],
  ['Waste Detection','Computer vision · YOLOv8',
   'I trained an object detector to locate common types of waste. I used a Colab GPU, inspected errors by class and tested the detector on images it had never seen.',
-  '<p>The model reached 85.6% mean average precision at a 0.5 overlap threshold and 66.5% averaged across thresholds from 0.5 to 0.95.</p>'],
+  '<figure class="results"><figcaption>Mean average precision on unseen images</figcaption><div>IoU 0.50 <b>85.6%</b></div><meter min="0" max="100" value="85.6" aria-label="mAP at 0.5">85.6%</meter><div>IoU 0.50 – 0.95 <b>66.5%</b></div><meter min="0" max="100" value="66.5" aria-label="mAP from 0.5 to 0.95">66.5%</meter></figure><p>IoU measures the overlap between the predicted box and the labelled object. The second score averages results across increasingly strict overlap thresholds.</p>'],
  ['Portfolio-Pilot','Python · Ollama · Local language models',
-  'I built a workflow that takes technical project notes and drafts README files, portfolio entries and LinkedIn posts. Separate steps extract project facts, write the drafts and check the output. Ollama runs the language model locally.'],
+  'I built a workflow that takes technical project notes and drafts README files, portfolio entries and LinkedIn posts. Separate steps extract project facts, write the drafts and check the output. Ollama runs the language model locally.',
+  pipeline([['Extract','Tools and results'],['Draft','Project descriptions'],['Review','Check against notes']])],
  ['AdaptaFlow','Arduino · I²C · C++',
   'I linked two Arduino boards over I²C to manage a four-way intersection. A light sensor switches the system into night mode, and a state machine keeps the controls responsive while the signals change.',
   '<img alt="AdaptaFlow circuit with Arduino, LEDs and LCD" src="assets/traffic1.png" loading="lazy">'],
@@ -284,7 +210,7 @@ const sections={
     ['Research question','Do headlines help predict the next close?','I compared a Random Forest using technical indicators with one that also read financial news through FinBERT and VADER. The conference experiment covered Apple and Microsoft over 60 trading days each.'],
     ['Method','One trading day at a time','For each test day, I trained on earlier observations, made the next prediction and moved the training window forward. I used the previous close as a baseline.'],
     ['Follow-up study','Separating the effect of the target from the effect of news','I expanded the price tests to ten companies and 252 out-of-sample days per company. Changing the target from the next price to the next log return materially reduced error, even with the same input features. That makes it difficult to attribute the original improvement to sentiment alone.'],
-    ['In the app','Making the forecast inspectable','I put the forecast beside historical prices and a summary of the model inputs. <a href="#projects">Explore the app</a>']
+    ['Next question','How much does sentiment add?','The next comparison needs to hold the target and test dates fixed, then add and remove the news features. <a href="#work">See the projects</a>']
   ],
   jobs:[
     ['Oct – Nov 2026','AI/ML Intern · Datheon','I prepared datasets in Python, compared algorithms and investigated which changes improved model performance.'],
@@ -306,7 +232,7 @@ const titles={paper:'Research',jobs:'Experience',stack:'Skills',work:'Selected p
 const ink=$('#paperInk');
 function paperText(text){
   viewer?.type(text);
-  ink.style.display=viewer&&!reduce.matches?'none':'block';
+  ink.style.display=usingWebGL||!text?'none':'block';
   const span=Math.max(w,h*16/9),height=span*9/16;
   ink.style.width=span*.282+'px';ink.style.height=height*.213+'px';
   ink.style.left=(w*.69-span*.138)+'px';ink.style.top=(h*.5-height*.395)+'px';
@@ -318,11 +244,11 @@ function paperText(text){
 let shot=0,toastTimer=0,typedTimer=0;
 const letter='<form id="letterForm"><div><strong>To &nbsp; '+email+'</strong><p>Write a note here, then review and send it in your email app.</p></div><label>Your name<input name="sender" autocomplete="name" maxlength="80" required placeholder="Name"></label><label>Subject<input name="subject" required maxlength="100" placeholder="Role, company or research idea"></label><label>Message<textarea name="body" rows="5" required maxlength="850" placeholder="Hi Omer,"></textarea></label><div class="actions"><button class="pill solid" type="submit">Open email app</button><button type="button" class="textlink" id="copyDraft">Copy draft</button></div><div id="feedback" role="status"></div></form>';
 let draft={};
-function openPanel(name){
+function openPanel(name,index=0){
   $('#drawerTitle').textContent=titles[name];
   if(name==='work'){
     shot=0;
-    details.innerHTML=projects.map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+(extra||'')+'</details>').join('');
+    details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+(extra||'')+'</details>').join('');
   }else if(name==='letter'){
     details.innerHTML=letter;
     const form=$('#letterForm');
@@ -347,9 +273,10 @@ function openPanel(name){
   }else details.innerHTML=sections[name].map(([sub,title,txt])=>'<section><small>'+sub+'</small><h3>'+title+'</h3><p>'+txt+'</p></section>').join('');
   drawer.classList.toggle('letter',name==='letter');drawer.showModal();drawer.scrollTop=0;if(name==='letter')paperText(draft.body||'');
 }
-for(const el of $$('[data-open]'))el.addEventListener('click',()=>openPanel(el.dataset.open));
+for(const el of $$('[data-open]'))el.addEventListener('click',()=>openPanel(el.dataset.open,Number(el.dataset.case||0)));
 $('#close').onclick=()=>drawer.close();
 drawer.addEventListener('click',e=>{
+  if(e.target.closest('a[href^="#"]'))drawer.close();
   if(e.target===drawer){
     const r=drawer.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)drawer.close()
@@ -365,7 +292,7 @@ function nextShot(dir){
   $('.shotlabel').textContent=(shot+1)+' / '+gallery.length+' · '+alt;
 }
 drawer.addEventListener('keydown',e=>{
-  if(!$('.gallery')||!$('details').open)return;
+  if(!$('.gallery')?.closest('details')?.open)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();nextShot(e.key==='ArrowRight'?1:-1)}
 });
 let startTouch=0;

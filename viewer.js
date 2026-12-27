@@ -43,11 +43,11 @@ export async function mount(canvas,showFallback){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.025,54);
   const {room,materials,orb,keys,paper}=buildRoom();
   const loader=new THREE.TextureLoader();
-  await Promise.all(Object.entries({portrait:'profile.jpeg',planet:'earth.webp',screen:'screen.webp'}).map(async ([key,file])=>{
+  await Promise.all(Object.entries({portrait:'profile.jpeg',planet:'globe-day.jpg',screen:'lab.webp'}).map(async ([key,file])=>{
     const tx=await loader.loadAsync('assets/'+file);
     tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
     if(key==='portrait'){tx.repeat.set(.65,.84);tx.offset.set(.185,.068)}
-    if(key==='planet'){tx.repeat.set(1,.87);tx.offset.set(0,.03);tx.wrapS=THREE.RepeatWrapping}
+    if(key==='planet'){tx.repeat.set(1,1);tx.offset.set(0,0);tx.wrapS=THREE.RepeatWrapping}
     materials.get(key).map=tx;
   }));
   const sheet=document.createElement('canvas');sheet.width=600;sheet.height=380;
@@ -73,7 +73,7 @@ export async function mount(canvas,showFallback){
   const ambient=new THREE.HemisphereLight(0xa4beff,0x916665,1.17);scene.add(ambient);
   const sun=new THREE.DirectionalLight(0xffdfac,1.6);
   sun.position.set(3.9,5.9,3.5);sun.target.position.set(0,1,-.7);
-  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-5.2,right:5.2,top:4.4,bottom:-4.4,near:.2,far:19});
   sun.shadow.bias=-.0003;sun.shadow.normalBias=.014;scene.add(sun,sun.target);
   const bulb=(x,y,z,c,p,r)=>{
@@ -81,12 +81,14 @@ export async function mount(canvas,showFallback){
     light.position.set(x,y,z);scene.add(light);return light
   };
   const deskLight=bulb(-2.46,2.13,-.33,0xffb665,6.8,4.05);
-  bulb(3.52,3.63,-1.7,0xff9241,2.7,2.5);
-  bulb(-.14,.64,-1.14,0xff5d13,4.5,3.15);
-  bulb(.33,2.8,-.89,0x809aff,3.9,3.92);
+  const shelfLight=bulb(3.52,3.63,-1.7,0xff9241,2.7,2.5);
+  const underLight=bulb(-.14,.64,-1.14,0xff5d13,4.5,3.15);
+  const skyLight=bulb(.33,2.8,-.89,0x809aff,3.9,3.92);
   const pts=Object.entries(pins).map(([k,p])=>[document.querySelector('[data-pin='+k+']'),new THREE.Vector3(...p)]);
   const eye=new THREE.Vector3(),aim=new THREE.Vector3(),aux=new THREE.Vector3(),vec=new THREE.Vector3();
   const mix=(a,b,t)=>a+(b-a)*t;
+  let center;
+  const globeCenter=orb.getWorldPosition(new THREE.Vector3());
   let lastW=0,lastH=0,lastS=-1,lastX=0,lastY=0,lastLight=null,pressed,typingTime=0;
   return {
     type(text){
@@ -99,18 +101,29 @@ export async function mount(canvas,showFallback){
     paint(progress,x,y,light,time){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(pressed&&time>=typingTime){pressed.position.y+=.018;pressed=null;lastS=-1}
-      if(w===lastW&&h===lastH&&lastS===progress&&Math.abs(x-lastX)<.002&&Math.abs(y-lastY)<.002&&lastLight===light)return;
+      if(w===lastW&&h===lastH&&lastS===progress&&Math.abs(x-lastX)<.002&&Math.abs(y-lastY)<.002&&lastLight===light)return center;
       if(w!==lastW||h!==lastH){
-        const ratio=Math.min(devicePixelRatio,1.55,Math.sqrt(2200000/(w*h)));
+        const ratio=Math.min(devicePixelRatio,1.28,Math.sqrt(1500000/(w*h)));
         renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);lastW=w;lastH=h;
       }
-      lastS=progress;lastX=x;lastY=y;lastLight=light;
-      ambient.intensity=light?1.64:.97;sun.intensity=light?2.21:1.28;deskLight.intensity=light?2.08:6.8;
+      lastS=progress;lastX=x;lastY=y;
+      if(lastLight!==light){
+        lastLight=light;
+        materials.get(0x15295a).color.set(light?0xb7d2e4:0x15295a);
+        materials.get(0x273762).color.set(light?0xa6bfd5:0x273762);
+        ambient.color.set(light?0xf3faff:0xadc8ff);
+        ambient.groundColor.set(light?0xd5c4b5:0x886273);
+        ambient.intensity=light?1.84:.97;
+        sun.color.set(light?0xfff4db:0x86baff);
+        sun.intensity=light?2.15:1.34;
+        deskLight.intensity=light?.85:6.8;shelfLight.intensity=light?.62:2.7;
+        underLight.intensity=light?.22:4.5;skyLight.intensity=light?1.5:3.8;
+      }
       const idx=Math.floor(progress),t=progress-idx,a=shots[idx],b=shots[Math.min(idx+1,6)];
       eye.fromArray(a[0]).lerp(aux.fromArray(b[0]),t);aim.fromArray(a[1]).lerp(aux.fromArray(b[1]),t);
       const ratio=w/h,portrait=ratio<=1||w<=720,depth=Math.min(progress,1);
       const focus=mix(a[3],b[3],t);
-      const zoom=portrait?mix(1.54,1.8,depth):Math.min(1.4,Math.max(.95,1.55/ratio));
+      const zoom=portrait?mix(1.54,1.8,depth):Math.min(1.4,Math.max(.95,1.55/ratio))+.12*Math.max(0,1-Math.abs(progress-2));
       eye.sub(aim).multiplyScalar(zoom).add(aim);
       eye.x+=x*mix(.32,.11,depth);eye.y+=y*mix(.16,.066,depth);
       camera.position.copy(eye);camera.lookAt(aim);
@@ -118,12 +131,16 @@ export async function mount(canvas,showFallback){
       camera.fov=mix(a[2],b[2],t);
       camera.setViewOffset(w,h,portrait?0:-w*focus,portrait?h*depth*.145:0,w,h);
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
-      orb.rotation.y=progress*.75+x*.38;
+      vec.copy(globeCenter).project(camera);
+      const cx=(vec.x+1)*w*.5,cy=(1-vec.y)*h*.5;
+      const depthZ=-vec.copy(globeCenter).applyMatrix4(camera.matrixWorldInverse).z;
+      center=[cx,cy,h*.284/(depthZ*Math.tan(camera.fov*Math.PI/360))];
       if(progress<.64)for(const [el,p] of pts){
         vec.copy(p).project(camera);
         el.style.setProperty('--x',((1+vec.x)*50)+'%');el.style.setProperty('--y',((1-vec.y)*50)+'%');
       }
       renderer.render(scene,camera);
+      return center;
     }
   };
 }
