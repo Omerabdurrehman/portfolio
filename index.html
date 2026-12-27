@@ -19,10 +19,13 @@
   <script>
     try{if(localStorage.getItem('omer-theme')==='light')document.documentElement.dataset.theme='light'}catch{}
   </script>
-  <script defer src="planet.js?v=2"></script>
+  <script defer src="planet.js?v=3"></script>
   <link rel="preload" href="assets/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="script.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="experience.css?v=3">
+  <script src="lab.js?v=3" defer></script>
+  <script src="motion.js?v=3" defer></script>
+  <script src="script.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip" href="#work">Skip to projects</a>
@@ -30,9 +33,10 @@
     <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
     <nav id="mainNav" aria-label="Portfolio">
       <a href="#work">AI projects</a><a href="#research">Research</a><a href="#experience">Experience</a>
-      <a href="#skills">Skills</a><a href="#about">About</a><a href="#cv">CV</a>
+      <a href="#studio">Studio</a><a href="#skills">Skills</a><a href="#about">About</a><a href="#cv">CV</a><a class="menu-contact" href="#contact">Contact</a>
     </nav>
     <div class="tools">
+      <button class="lab-open" data-lab="0"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="currentColor"><path d="M8 2Q8 10 0 11Q8 12 8 20Q9 12 17 11Q9 10 8 2M16 0Q16 4 12 4Q16 5 16 9Q17 5 20 4Q17 4 16 0"/></svg>AI lab</button>
       <button id="lighting" title="Switch to daylight" aria-label="Switch to daylight" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.6 13.7A9.8 9.8 0 0 1 10.3 2.4a9.8 9.8 0 1 0 11.3 11.3Z"/></svg>
@@ -42,24 +46,24 @@
     </div>
   </header>
   <main>
-    <section id="home" aria-label="Introduction">
+    <section id="home" aria-label="Introduction"><div id="homeStage">
       <div class="stars"></div>
       <div id="horizon"></div>
       <canvas id="earth" role="slider" tabindex="0" aria-label="Rotate Earth" aria-valuemin="0" aria-valuemax="359" aria-valuenow="72" aria-describedby="spinHint"></canvas>
       <div id="air"></div>
       <div class="hero">
-        <span id="spinHint"><svg width="31" height="18" viewBox="0 0 32 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><circle cx="16" cy="9" r="8"/><ellipse cx="16" cy="9" rx="3.6" ry="8"/><path d="M8 9h16M5 6l-3 3 3 3m22-6 3 3-3 3"/></svg>Drag to spin</span>
-        <h1 aria-label="Omer Abdur Rehman"><span>OMER</span><b>.</b></h1>
+        <button id="spinHint" type="button" aria-label="Open interactive globe" title="Drag to spin the Earth or click for orbit view"><svg width="31" height="18" viewBox="0 0 32 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><circle cx="16" cy="9" r="8"/><ellipse cx="16" cy="9" rx="3.6" ry="8"/><path d="M8 9h16M5 6l-3 3 3 3m22-6 3 3-3 3"/></svg><span>Drag to spin</span><i></i>Orbit view <span aria-hidden="true">↗</span></button>
+        <h1 aria-label="Omer Abdur Rehman"><span><i>O</i><i>M</i><i>E</i><i>R</i></span><b>.</b></h1>
         <p>AI/ML Engineer</p>
       </div>
       <div class="corners">
         <div><strong>Omer Abdur Rehman</strong><span>Bahawalpur, Pakistan</span></div>
-        <a id="explore" href="#why"><i></i>Scroll to explore</a>
+        <div class="heroControls"><button id="playTour" aria-label="Play portfolio tour"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>Play tour</button><a id="explore" href="#why" aria-label="Scroll to explore"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="M12 3v17M5 13l7 7 7-7"/></svg></a></div>
         <a class="pill solid" href="#work">View AI projects <span aria-hidden="true">↗</span></a>
       </div>
-    </section>
-        <section class="screen" id="why" aria-labelledby="whyme">
-          <div class="stars"></div><h2 id="whyme">Why me?</h2>
+    </div></section>
+        <section id="why" aria-labelledby="whyme"><div class="screen" id="whyStage">
+          <div class="stars"></div><h2 id="whyme">Why me?</h2><span class="chooseStar">Select a star to explore</span>
           <div class="constellation">
             <svg viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" aria-hidden="true">
               <path id="trajectory" d="M0 214 L236 88 L494 162 L738 60 L1000 0" stroke="currentColor" stroke-width="1.45" pathLength="1"/>
@@ -72,8 +76,8 @@
           </div>
           <p class="caption">Can headlines improve a stock forecast? I tested that question on Apple and Microsoft, then expanded the price study to ten companies.</p>
           <a href="#research" class="pill next">Read my research <span aria-hidden="true">↗</span></a>
-        </section>
-        <section class="screen city" id="work">
+        </div></section>
+        <section id="work"><div class="screen city" id="workStage">
           <div class="showcase">
             <h2>AI in focus<span>.</span></h2>
             <div class="cases">
@@ -81,21 +85,26 @@
               <button data-open="work" data-case="1"><small>02</small><span>Waste Detection<em>Computer vision · YOLOv8</em></span><b aria-hidden="true">↗</b></button>
               <button data-open="work" data-case="2"><small>03</small><span>Portfolio-Pilot<em>Local language models · Ollama</em></span><b aria-hidden="true">↗</b></button>
             </div>
-            <a href="#studio" class="pill">Enter the studio <span aria-hidden="true">↓</span></a>
+            <div class="cityActions"><button class="pill solid" data-lab="0">Try AI demos <span aria-hidden="true">↗</span></button><a href="#studio" class="pill">Enter studio <span aria-hidden="true">↓</span></a></div>
           </div>
-        </section>
+        </div></section>
         <div id="office">
           <div id="study">
-            <div id="stills" aria-hidden="true"></div>
+            <div id="lens"><div id="stills" aria-hidden="true"></div>
             <canvas id="room" aria-hidden="true"></canvas>
             <div id="shade"></div>
             <div id="paperInk" aria-hidden="true"></div>
             <div id="miniWrap" hidden>
               <canvas id="orb" role="slider" tabindex="0" aria-label="Rotate desk globe" aria-valuemin="0" aria-valuemax="359" aria-valuenow="72"></canvas>
             </div>
+            <div id="panArea" aria-hidden="true" hidden></div>
+            </div>
+            <button id="inspect" hidden><span class="beacon" aria-hidden="true">+</span><span></span></button>
           </div>
         <section class="screen" id="studio" aria-label="Interactive office">
           <h2>Come in.</h2>
+          <div class="panControls"><button aria-label="Pan left" data-pan="-1">←</button><span>Drag the room. Tap an object.</span><button aria-label="Pan right" data-pan="1">→</button></div>
+          <span class="deskPrompt">Select an object to look closer</span>
           <div class="pins" hidden>
             <a href="#cv" data-pin="cv">CV</a>
             <a href="#projects" data-pin="projects">Projects</a>
@@ -103,6 +112,8 @@
             <a href="#research" data-pin="research">Research</a>
             <a href="#skills" data-pin="skills">Skills</a>
             <a href="#contact" data-pin="contact">Contact</a>
+            <button data-pin="lamp" title="Switch the lamp" aria-label="Switch the desk lamp"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M8 16q0-2-2-4A7 7 0 1 1 18 12q-2 2-2 4Zm1 3h6m-5 3h4"/></svg></button>
+            <button data-pin="kite" aria-label="Open AI lab from the kite" title="Open AI lab">✦</button>
           </div>
         </section>
         <section class="screen stop" id="cv">
@@ -179,7 +190,7 @@
         </article>
         <div class="tape"><span>Python</span><b>✦</b><span>YOLOv8</span><b>✦</b><span>FastAPI</span><b>✦</b><span>Computer vision</span><b>✦</b><span>NLP</span><b>✦</b><span>FinBERT</span></div>
         <a class="sun tile" href="#research"><small>Forecasting</small><i></i><strong>News sentiment</strong><span>Read my research</span></a>
-        <a class="moon tile" href="#work"><small>Computer vision</small><i></i><strong>Waste detection</strong><span>Explore projects</span></a>
+        <a class="moon tile" href="#work" data-lab="1"><small>Computer vision</small><i></i><strong>Waste detection</strong><span>Try the vision demo</span></a>
         <a class="edu tile" href="#cv"><small>2022 – 2026</small><strong>BSc Computer Systems Engineering</strong><span>The Islamia University of Bahawalpur</span></a>
         <a class="network tile" href="#experience"><strong>5</strong><span>Roles &amp; internships</span></a>
         <a class="note tile" href="#contact"><small>Get in touch</small><svg viewBox="0 0 72 48" aria-hidden="true"><rect x="2" y="2" width="68" height="44" rx="4"/><path d="M4 5l32 23L68 5M4 43l22-21m42 21L46 22"/></svg><strong>Say hello</strong></a>
@@ -191,6 +202,41 @@
       </footer>
     </section>
   </main>
+  <canvas id="stardust" aria-hidden="true"></canvas>
+  <nav id="tour" aria-label="Portfolio tour" hidden>
+    <button data-tour="prev" aria-label="Previous scene">‹</button>
+    <button data-tour="pause" aria-label="Pause tour">Ⅱ</button>
+    <button data-tour="next" aria-label="Next scene">›</button>
+    <span class="tourState" aria-live="polite"></span>
+    <button data-tour="stop" aria-label="End tour">×</button><i></i>
+  </nav>
+  <dialog id="orbit" aria-label="Interactive globe">
+    <div class="sky"></div>
+    <div class="orbitTop"><b>OMER<span>.</span></b><button data-orbit="exit" aria-label="Close globe">×</button></div>
+    <div class="planetArea">
+      <div class="track trackA"><i></i></div><div class="track trackB"><i></i></div>
+      <div class="sphere">
+        <canvas id="atlas" tabindex="0" role="slider" aria-label="Globe longitude" aria-valuemin="0" aria-valuemax="359" aria-valuenow="72"></canvas>
+        <button id="cityPin" aria-label="Bahawalpur, open About me"><span>Bahawalpur</span></button>
+      </div>
+      <div class="orbitTools"><button data-orbit="spin">Pause rotation</button><button data-orbit="locate">Find me</button><button data-orbit="sun">Daylight</button></div>
+    </div>
+    <div class="planetCopy">
+      <small>Bahawalpur, Pakistan &nbsp; · &nbsp; <time id="clock"></time></small>
+      <h2>Explore my <br>AI work<span>.</span></h2>
+      <p>Spin the globe or choose a demo to try.</p>
+      <div class="satellites">
+        <button data-lab="0"><span>01</span>Forecasting <b>↗</b></button>
+        <button data-lab="1"><span>02</span>Computer vision <b>↗</b></button>
+        <button data-lab="2"><span>03</span>Language <b>↗</b></button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="lab" aria-label="Interactive AI lab">
+    <div class="labTop"><strong>AI lab<span>.</span></strong><button id="labClose" aria-label="Close AI lab">×</button></div>
+    <nav class="labTabs" aria-label="Demos"><button>Forecasting</button><button>Vision</button><button>Language</button></nav>
+    <div id="experiment"></div>
+  </dialog>
   <dialog id="drawer" aria-labelledby="drawerTitle">
     <div class="panelbar"><h2 id="drawerTitle"></h2><button aria-label="Close" id="close" autofocus>×</button></div>
     <div id="drawerContent"></div>

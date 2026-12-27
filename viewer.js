@@ -84,7 +84,7 @@ export async function mount(canvas,showFallback){
   const shelfLight=bulb(3.52,3.63,-1.7,0xff9241,2.7,2.5);
   const underLight=bulb(-.14,.64,-1.14,0xff5d13,4.5,3.15);
   const skyLight=bulb(.33,2.8,-.89,0x809aff,3.9,3.92);
-  const pts=Object.entries(pins).map(([k,p])=>[document.querySelector('[data-pin='+k+']'),new THREE.Vector3(...p)]);
+  const pts=Object.entries({...pins,lamp:[-2.56,2.425,-.36],kite:[1.94,3.41,-2.37]}).map(([k,p])=>[document.querySelector('[data-pin='+k+']'),new THREE.Vector3(...p)]);
   const eye=new THREE.Vector3(),aim=new THREE.Vector3(),aux=new THREE.Vector3(),vec=new THREE.Vector3();
   const mix=(a,b,t)=>a+(b-a)*t;
   let center;
