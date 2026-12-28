@@ -93,7 +93,7 @@ export async function mount(canvas,showFallback){
   let center;
   const markers={};
   const globeCenter=orb.getWorldPosition(new THREE.Vector3());
-  let lastW=0,lastH=0,lastS=-1,lastX=0,lastY=0,lastLight=null,pressed,typingTime=0;
+  let lastPixels=0,lastW=0,lastH=0,lastS=-1,lastX=0,lastY=0,lastLight=null,pressed,typingTime=0;
   return {
     markers,
     type(text){
@@ -103,11 +103,12 @@ export async function mount(canvas,showFallback){
       typingTime=performance.now()+145;
       lastS=-1;
     },
-    paint(progress,x,y,light,time,w,h,dpr){
+    paint(progress,x,y,light,time,w,h,dpr,pixels=1200000){
       if(pressed&&time>=typingTime){pressed.position.y+=.018;pressed=null;lastS=-1}
-      if(w===lastW&&h===lastH&&lastS===progress&&Math.abs(x-lastX)<.002&&Math.abs(y-lastY)<.002&&lastLight===light)return center;
-      if(w!==lastW||h!==lastH){
-        const ratio=Math.min(dpr,1.25,Math.sqrt(1200000/(w*h)));
+      if(w===lastW&&h===lastH&&pixels===lastPixels&&lastS===progress&&Math.abs(x-lastX)<.002&&Math.abs(y-lastY)<.002&&lastLight===light)return center;
+      if(w!==lastW||h!==lastH||pixels!==lastPixels){
+        lastPixels=pixels;
+        const ratio=Math.min(dpr,1.25,Math.sqrt(pixels/(w*h)));
         renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);lastW=w;lastH=h;
       }
       lastS=progress;lastX=x;lastY=y;
@@ -152,6 +153,17 @@ export async function mount(canvas,showFallback){
 // Acknowledge each completed submission. The page keeps just the newest
 // camera target while this worker is busy building geometry or drawing.
 let engine,gl,fence;
+// Non-blocking fence feedback. Only scale down on sustained GPU backlog,
+// preserving the geometry, lighting, camera path and pointer movement.
+const budgets=[1200000,830000,560000];
+let budget=0,misses=0,submitted=0;
+function sampleLoad(late){
+  if(budget===budgets.length-1)return;
+  if(late)misses++;
+  if(++submitted<28)return;
+  if(misses>=8)budget++;
+  submitted=misses=0;
+}
 const failed=()=>self.postMessage({kind:'fallback'});
 self.onmessage=async({data:m})=>{
   try{
@@ -164,11 +176,13 @@ self.onmessage=async({data:m})=>{
     }
     if(fence){
       const status=gl.clientWaitSync(fence,0,0);
+      if(status===gl.WAIT_FAILED){failed();return}
+      sampleLoad(status===gl.TIMEOUT_EXPIRED);
       if(status===gl.TIMEOUT_EXPIRED){self.postMessage({kind:'busy'});return}
       gl.deleteSync(fence);fence=null;
     }
     const {p,x,y,light,w,h,dpr}=m;
-    const center=engine.paint(p,x,y,light,performance.now(),w,h,dpr);
+    const center=engine.paint(p,x,y,light,performance.now(),w,h,dpr,budgets[budget]);
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
     gl.flush();
     self.postMessage({kind:'frame',p,center,markers:p<.2?engine.markers:null});

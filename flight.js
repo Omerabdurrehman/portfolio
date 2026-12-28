@@ -8,35 +8,69 @@ window.startFlight=function({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narro
   const office=$('#office'),desk=$('.deskbar'),ticker=$('.counter'),stepper=$('.stepper');
   const stars=$$('.constellation a'),path=$('#trajectory'),screens=$$('[data-frame]');
   const floor=sectionsOnPage.slice(6,18),chapters=$$('.cue').map(el=>+el.dataset.t);
-  let width,height,tops,step,previous=-2,roomIndex=-2;
-  function resize(w,h,positions){
-    width=w;height=h;tops=positions;step=(tops[6]-tops[0])/7;
-    for(const plate of [fields,street]){
-      const w0=Math.max(width,height*16/9);
-      plate.style.width=w0+'px';plate.style.height=w0*9/16+'px';
-    }
-    previous=-2;
-  }
+  let width,height,tops,step,previous=-1,roomIndex=-1,soft,timeline;
+  const tracks=[],effects=[];
+  const lens=$('#lens');
   const mix=(a,b,v)=>a+(b-a)*v;
-  const number=n=>Math.round(n*10000)/10000;
-  const trans=(el,x,y,s=1)=>{el.style.transform='translate3d('+number(x)+'px,'+number(y)+'px,0) scale('+number(s)+')'};
-  // Avoid writes to inactive subtrees. Keep their paint surfaces out of
-  // compositing while offscreen and their controls out of keyboard focus.
-  function show(el,amount,interactive=true){
-    const value=amount<.001?0:number(amount);
-    if(el._alpha!==value){
-      if(Boolean(el._alpha)!==Boolean(value)||el._alpha===undefined)el.style.visibility=value?'visible':'hidden';
-      el.style.opacity=value;el._alpha=value;
-    }
-    const inactive=!interactive||value===0;
-    if(el.inert!==inactive)el.inert=inactive;
-    return !!value;
+  const num=n=>Math.round(n*10000)/10000;
+  const move=(x,y,s=1)=>'translate3d('+num(x)+'px,'+num(y)+'px,0) scale('+num(s)+')';
+  const alpha=(a,b,c,d,t)=>smooth(a,b,t)*(1-smooth(c,d,t));
+  const enable=(node,on)=>{if(node.inert===on)node.inert=!on};
+  const track=(node,a,b,key)=>tracks.push({node,a,b,key,last:-1});
+
+  // Define each curve once in units of actual document scroll distance.
+  // The browser can sample transforms/opacity on the compositor between JS frames.
+  function animate(node,a,b,key,n){
+    const frames=[];
+    for(let i=0;i<=n;i++)frames.push(key(mix(a,b,i/n)));
+    const animation=node.animate(frames,{
+      timeline,fill:'both',duration:'auto',
+      rangeStart:(tops[0]+a*step)+'px',rangeEnd:(tops[0]+b*step)+'px'
+    });
+    if(animation.rangeEnd==='normal'){animation.cancel();throw Error('Timeline range unavailable')}
+    return animation;
   }
-  function picture(el,u,v,scale,alignment=.5){
+  function resize(w,h,positions){
+    const unit=(positions[6]-positions[0])/7;
+    const refresh=w!==width||h!==height||unit!==step||soft!==reduce.matches||tops?.[0]!==positions[0];
+    tops=positions;
+    if(!refresh||!unit)return;
+    width=w;height=h;step=unit;soft=reduce.matches;previous=-1;
+    for(const plate of [fields,street]){
+      const sw=Math.max(width,height*16/9);
+      plate.style.width=sw+'px';plate.style.height=sw*9/16+'px';
+    }
+    for(const anim of effects)anim.cancel();
+    effects.length=0;timeline=null;
+    for(const item of tracks)item.last=-1;
+    // Only animate the active foreground and backgrounds. Keep one identical
+    // position-based renderer on browsers that lack scroll-linked animations.
+    if(!soft&&window.ScrollTimeline&&window.Animation&&'rangeEnd' in Animation.prototype){
+      try{
+        timeline=new ScrollTimeline({source:document.scrollingElement,axis:'block'});
+        for(const {node,a,b,key} of tracks){
+          effects.push(animate(node,a,b,key,Math.max(14,Math.ceil((b-a)*22))));
+        }
+      }catch{
+        for(const anim of effects)anim.cancel();
+        effects.length=0;timeline=null;
+      }
+    }
+    if(zoomAnimation){zoomAnimation.cancel();zoomAnimation=null}
+    if(fadeAnimation){fadeAnimation.cancel();fadeAnimation=null}
+    faded=null;
+  }
+
+  // Map an image coordinate to the centre of the frame without showing its edges.
+  function picture(u,v,scale,alignment=.5){
     const sw=Math.max(width,height*16/9)*scale,sh=sw*9/16;
     const x=clamp(width*alignment-u*sw,width-sw,0),y=clamp(height*.5-v*sh,height-sh,0);
-    trans(el,x,y,scale);
-    return [x+.852*sw,y+.525*sh];
+    return {transform:move(x,y,scale),x:x+.852*sw,y:y+.525*sh};
+  }
+  function streetAt(t){
+    const center=smooth(4.45,5.94,t);
+    const zoom=soft?1.35:1.01+.34*center+.41*smooth(5.16,6.15,t)+5.9*smooth(5.79,6.68,t)**2;
+    return picture(mix(.62,.852,center),.525,zoom,mix(.55,.5,smooth(5.64,6.53,t)));
   }
   // Rasterise the two curved star streams once. No particle simulation
   // or pixel reads on the scroll path, even when reversing direction.
@@ -57,99 +91,164 @@ window.startFlight=function({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narro
   }
   if(window.requestIdleCallback)requestIdleCallback(starStreams,{timeout:850});
   else setTimeout(starStreams,200);
+  const descent=t=>smooth(.05,.96,t)-smooth(1.79,2.57,t);
+  track(space,2.96,3.52,t=>({opacity:1-smooth(2.96,3.52,t)}));
+  track(earth,0,3.55,t=>{
+    const down=descent(t),dive=smooth(1.8,3.57,t);
+    return {transform:soft?'none':move(0,height*(.62*down-.12*dive),1+.082*down+1.4*dive)};
+  });
+  track(starfield,0,2.57,t=>({transform:soft?'none':move(0,descent(t)*55,1+.14*descent(t))}));
+  track(intro,0,.73,t=>({
+    opacity:1-smooth(.03,.73,t),
+    transform:soft?'none':move(0,-height*.087*smooth(0,.7,t),1+.072*smooth(0,.7,t))
+  }));
+  track(warp,1.7,2.42,t=>{
+    const z=smooth(1.64,2.52,t);
+    return {opacity:soft?0:alpha(1.72,2.03,2.03,2.42,t),transform:'scale('+num(.58+1.82*z)+') rotate('+num(-13+z*26)+'deg)'};
+  });
+  track(why,.43,2.3,t=>({
+    opacity:alpha(.44,.86,1.84,2.13,t),
+    transform:soft?'none':move(0,24*(1-smooth(.43,.93,t))-18*smooth(1.86,2.3,t))
+  }));
+  stars.forEach((el,i)=>{
+    const a=.48+i*.211;
+    track(el,a,a+.38,t=>{
+      const f=soft?1:smooth(a,a+.38,t);
+      return {opacity:f,translate:'0 '+num(16*(1-f))+'px'};
+    });
+  });
+  const captions=[[2.13,2.41,2.89,3.14],[3.14,3.42,3.99,4.15],[4.15,4.42,4.99,5.16],[5.16,5.4,5.85,6.22]];
+  captions.forEach(([a,b,c,d],i)=>track(screens[i+2],a,d,t=>({
+    opacity:alpha(a,b,c,d,t),transform:soft?'none':move(0,(1-smooth(a,b,t))*24-smooth(c,d,t)*23)
+  })));
+  track(field,2.87,4.78,t=>({opacity:alpha(2.87,3.48,4.15,4.78,t)}));
+  track(fields,2.9,4.67,t=>{
+    const approach=soft?.27:clamp((t-2.9)/1.77);
+    return {transform:picture(.55+.22*approach,.46+.18*approach,1+1.4*approach**2).transform};
+  });
+  track(town,3.98,6.64,t=>({opacity:alpha(3.98,4.56,6.17,6.64,t)}));
+  track(street,4.45,6.68,t=>({transform:streetAt(t).transform}));
+  track(windowLink,5.06,6.25,t=>{
+    const p=streetAt(t);
+    return {transform:move(p.x,p.y)+' translate(-50%,-50%)'};
+  });
+  track(warm,5.81,6.97,t=>({opacity:alpha(5.81,6.39,6.39,6.97,t)*(soft?.12:.96)}));
+  track(skip,5.83,6.35,t=>({opacity:1-smooth(5.83,6.35,t)}));
+  track(office,6.16,7.11,t=>({
+    opacity:smooth(6.16,6.72,t),
+    transform:soft?'none':move(0,0,1+.14*(1-smooth(6.22,7.11,t)))
+  }));
+  track(desk,7.25,7.63,t=>({opacity:1-smooth(7.25,7.63,t)}));
+  for(const node of [stepper,ticker])track(node,7.54,7.85,t=>({opacity:smooth(7.54,7.85,t)}));
+  track($('#veil'),7,7.86,t=>({opacity:smooth(7,7.86,t)}));
+
+  // Make compositor layers available ahead of fast flings. On the manual
+  // path retire each layer once the camera has passed its visible interval.
+  const layers=[[space,0,3.52],[intro,0,.73],[why,.43,2.2],[field,2.87,4.78],
+    [town,3.98,6.64],[warm,5.81,6.97],[office,6.16,Infinity],
+    ...captions.map(([a,,,b],i)=>[screens[i+2],a,b])];
   function opening(t){
-    const soft=reduce.matches;
-    const down=smooth(.05,.93,t)-smooth(1.82,2.54,t), dive=smooth(1.8,3.57,t);
-    if(show(space,1-smooth(2.96,3.52,t),t<.62)){
-      const shift=soft?0:height*(.62*down-.12*dive);
-      trans(earth,0,shift,soft?1:1+.082*down+1.4*dive);
-      trans(starfield,0,down*55,1+.14*down);
-    }
-    const tunnel=smooth(1.72,2.03,t)*(1-smooth(2.03,2.42,t));
-    if(show(warp,soft?0:tunnel,false)){
-      const z=smooth(1.64,2.52,t);
-      warp.style.transform='scale('+number(.58+1.82*z)+') rotate('+number(-13+z*26)+'deg)';
-    }
-    // Both the text and the illuminated path progress with the same playhead.
-    if(show(intro,1-smooth(.03,.73,t),t<.47)){
-      trans(intro,0,soft?0:-height*.087*smooth(0,.7,t),soft?1:1+.072*smooth(0,.7,t));
-    }
-    if(show(why,smooth(.44,.86,t)*(1-smooth(1.84,2.13,t)),t>.61&&t<2.07)){
-      const trace=soft?1:smooth(.63,1.63,t);
-      path.style.strokeDashoffset=1-trace;
-      for(let i=0;i<stars.length;i++){
-        const f=smooth(.48+i*.211,.86+i*.211,t);
-        show(stars[i],soft?1:f,f>.32||soft);
-        if(!soft)stars[i].style.translate='0 '+number(16*(1-f))+'px';
+    if(!timeline){
+      for(const item of tracks){
+        const time=clamp(t,item.a,item.b);
+        if(time===item.last)continue;
+        item.last=time;Object.assign(item.node.style,item.key(time));
       }
-      trans(why,0,soft?0:24*(1-smooth(.43,.93,t))-18*smooth(1.86,2.3,t));
     }
-    // Tight overlap between copy layers leaves the view unobstructed
-    // for the descent while keeping the background continuous.
-    const active=[[2.13,2.41,2.89,3.14],[3.14,3.42,3.99,4.15],[4.15,4.42,4.99,5.16],[5.16,5.4,5.85,6.22]];
-    for(let i=0;i<active.length;i++){
-      const el=screens[i+2],[a,b,c,d]=active[i];
-      const enter=smooth(a,b,t),exit=smooth(c,d,t);
-      if(show(el,enter*(1-exit),enter>.45&&exit<.56)&&!soft){
-        trans(el,0,(1-enter)*24-exit*23);
-      }else if(soft)el.style.transform='';
+    for(const [node,from,to] of layers){
+      const visible=!!timeline||t>from-.42&&t<to+.42;
+      if(node._shown!==visible){
+        node._shown=visible;node.style.visibility=visible?'visible':'hidden';
+      }
     }
-    if(show(field,smooth(2.87,3.48,t)*(1-smooth(4.15,4.78,t)),false)){
-      const approach=soft?.27:clamp((t-2.9)/1.77);
-      picture(fields,.55+.22*approach,.46+.18*approach,1+1.4*approach**2);
+    enable(space,t<.62);enable(intro,t<.47);enable(why,t>.61&&t<2.07);
+    if(t<2.17){
+      const trace=soft?1:smooth(.63,1.63,t);
+      if(path._trace!==trace){path.style.strokeDashoffset=1-trace;path._trace=trace}
+      for(let i=0;i<stars.length;i++)enable(stars[i],soft||t>.62+i*.211);
     }
-    if(show(town,smooth(3.98,4.56,t)*(1-smooth(6.17,6.64,t)),false)){
-      const center=smooth(4.45,5.94,t);
-      const zoom=soft?1.35:1.01+.34*center+.41*smooth(5.16,6.15,t)+5.9*smooth(5.79,6.68,t)**2;
-      const [x,y]=picture(street,mix(.62,.852,center),.525,zoom,mix(.55,.5,smooth(5.64,6.53,t)));
-      windowLink.style.left=x+'px';windowLink.style.top=y+'px';
+    for(let i=0;i<captions.length;i++){
+      const [a,b,c,d]=captions[i];
+      enable(screens[i+2],t>(a+b)/2&&t<(c+d)/2);
     }
-    const glow=smooth(5.81,6.39,t)*(1-smooth(6.39,6.97,t));
-    show(warm,glow*(soft?.12:.96),false);
-    show(skip,1-smooth(5.83,6.35,t),t<6.15);
+    enable(skip,t<6.15);enable(office,t>6.5);enable(desk,t<7.63);
+    enable(stepper,t>=7.63);enable(ticker,t>=7.63);
+    header.classList.toggle('inner',t>6.37);
   }
-  function room(t,rest){
-    const v=clamp((t-7)/1.26,0,stops.length-1);
-    const index=Math.round(v),segment=Math.floor(v),frac=v-segment;
-    const camera=reduce.matches?index:segment+frac*.13+.87*smooth(0,1,frac);
+
+  const roomUnit=1.26;
+  // Keep camera velocity through each waypoint, including slow touch drags.
+  function camera(v){
+    const start=Math.floor(v),u=v-start;
+    return start+u*.72+.28*smooth(0,1,u);
+  }
+  // On the pre-rendered path only two images are mounted. The same native
+  // scroll timeline drives the lens, and the overlap of those two images.
+  let zoomAnimation,fadeAnimation,faded;
+  function zoom(v){
+    const angle=Math.PI*camera(v);
+    return 'scale('+num(1+(narrow.matches?0:.032)+.096*Math.sin(angle)**2)+')';
+  }
+  function dissolve(i,v){
+    return smooth(.395,.605,camera(i+v)-i);
+  }
+  function stillsMotion(live,p,i,top){
+    if(live||soft){
+      if(zoomAnimation){zoomAnimation.cancel();zoomAnimation=null}
+      if(fadeAnimation){fadeAnimation.cancel();fadeAnimation=null}
+      faded=null;
+      if(lens.style.transform)lens.style.transform='';
+      if(top)top.style.opacity=Number(p-i>=.5);
+      return;
+    }
+    if(!timeline){
+      lens.style.transform='scale('+num(1+(narrow.matches?0:.032)+.096*Math.sin(p*Math.PI)**2)+')';
+      if(top)top.style.opacity=smooth(.395,.605,p-i);
+      return;
+    }
+    if(!zoomAnimation){
+      zoomAnimation=animate(lens,7,7+11*roomUnit,t=>({transform:zoom((t-7)/roomUnit)}),11*24);
+    }
+    if(faded===top)return;
+    fadeAnimation?.cancel();fadeAnimation=null;faded=top;
+    if(top){
+      const a=7+i*roomUnit;
+      fadeAnimation=animate(top,a,a+roomUnit,t=>({opacity:dissolve(i,(t-a)/roomUnit)}),36);
+    }
+  }
+  function room(t){
+    const v=clamp((t-7)/roomUnit,0,stops.length-1);
+    const index=Math.round(v),active=stops[index];
     if(roomIndex!==index){
-      roomIndex=index;
+      if(roomIndex>=0){
+        const last=stops[roomIndex];
+        enable(last,false);last.style.visibility='hidden';
+      }
+      roomIndex=index;enable(active,true);active.style.visibility='visible';
       ticker.lastElementChild.textContent=String(index).padStart(2,'0')+' / 11';
       stepper.firstElementChild.href='#'+floor[Math.max(0,index-1)].id;
       stepper.lastElementChild.href=index===11?'#talk':'#'+floor[index+1].id;
     }
-    for(let i=0;i<stops.length;i++){
-      const d=i-v,alpha=i!==index?0:reduce.matches?1:1-.88*smooth(.23,.5,Math.abs(d))*(1-rest);
-      if(show(stops[i],alpha,index===i)){
-        trans(stops[i],0,reduce.matches?0:d*28*(1-rest));
-      }
-    }
-    show(desk,index===0?1-smooth(.18,.5,v)*(1-rest):0,index===0);
-    show(ticker,index===0?0:Math.max(rest,smooth(.43,.65,v)),index!==0);
-    show(stepper,index===0?0:Math.max(rest,smooth(.43,.65,v)),index!==0);
-    return camera;
+    const d=index-v;
+    active.style.opacity=soft?1:num(1-.21*smooth(.28,.5,Math.abs(d)));
+    active.style.transform=soft?'none':move(0,d*25);
+    return soft?index:camera(v);
   }
-  function draw(y,raw,rest){
+  let lastCamera=null;
+  function draw(y){
     if(!tops||!step)return {id:'home',camera:null};
     const t=clamp((y-tops[0])/step,0,23);
     let nearest=0;
     for(let i=1;i<chapters.length;i++)if(t>=(chapters[i-1]+chapters[i])*.5)nearest=i;
-    let id=sectionsOnPage[nearest].id,camera=null;
-    if(raw>=tops[18]-height*.45){
-      id=raw>=tops[20]-height*.45?'about':raw>=tops[19]-height*.45?'socials':'talk';
-    }
+    let id=sectionsOnPage[nearest].id;
+    if(y>=tops[18]-height*.45)id=y>=tops[20]-height*.45?'about':y>=tops[19]-height*.45?'socials':'talk';
     if(previous!==t){
-      if(t<=7.06||previous<7.06)opening(t);
-      const a=smooth(6.16,6.72,t);
-      show(office,a,t>6.5);
-      if(a)trans(office,0,0,reduce.matches?1:1+.14*(1-smooth(6.22,7.11,t)));
+      if(t<=8.1||previous<=8.1)opening(t);
+      lastCamera=t>6.15&&y<tops[18]?room(t):null;
       previous=t;
     }
-    if(t>6.15&&raw<tops[18])camera=room(t,rest);
-    const passive=raw>=tops[18]+height*.06;
-    if(film.inert!==passive)film.inert=passive;
-    header.classList.toggle('inner',t>6.37);
-    return {id,camera};
+    enable(film,y<tops[18]);
+    return {id,camera:lastCamera};
   }
 
   const lamp=$('#lighting'),cord=$('.cord'),sound=$('#sound');
@@ -205,5 +304,5 @@ window.startFlight=function({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narro
     updateTime();input.oninput=updateTime;
     form.onsubmit=e=>{e.preventDefault();const time=updateTime();if(time)next(time)};
   }
-  return {resize,draw,meeting};
+  return {resize,draw,meeting,stillsMotion};
 };

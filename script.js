@@ -5,16 +5,16 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const narrow=matchMedia('(max-aspect-ratio: 1/1), (max-width: 720px)');
-const room=$('#room'),study=$('#study'),stills=$('#stills'),office=$('#office'),bar=$('.deskbar');
+const room=$('#room'),study=$('#study'),stills=$('#stills');
 const main=$('#mainNav'),menu=$('#menu'),lamp=$('#lighting'),drawer=$('#drawer'),details=$('#drawerContent');
 const links=$$('header a[href^="#"],.deskbar a'),root=document.documentElement;
 const email='omerrehman000@gmail.com';
 const earth=$('#earth'),orb=$('#orb'),mini=$('#miniWrap'),pins=$('.pins');
-const path=$('#trajectory'),widePath=path.getAttribute('d'),header=$('header');
+const path=$('#trajectory'),widePath=path.getAttribute('d');
 const fallbackPins={lamp:[25.13,41.14],kite:[65.13,25.48],cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88],education:[79.92,39.2],resources:[36.19,25.77],meet:[50,81.34]};
 const stops=$$('#office .screen'),sectionsOnPage=[...$$('.cue'),$('#talk'),$('#socials'),$('#about')];
 const route=window.startFlight({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narrow,requestDraw});
-let w,h,tops,roomTops,viewer=null,booted=false,raf=0,light=root.dataset.theme==='light';
+let w,h,tops,viewer=null,booted=false,raf=0,light=root.dataset.theme==='light';
 let lastId='',usingWebGL=false,planets,effects;
 try{planets=window.createPlanets()}catch{ $('#homeStage').classList.add('no-earth') }
 $('#lens').append(pins);
@@ -83,21 +83,21 @@ function placeFallback(){
   }
 }
 const pinElements=new Map($$('[data-pin]').map(el=>[el.dataset.pin,el]));
-const veil=$('#veil'),orbit=$('#orbit');
-let roomFrame,waiting=false,lastRequest=null,applied=null,revision=0;
+const orbit=$('#orbit');
+let roomFrame,waiting=false,lastRequest=null,queued=null,applied=null,revision=0;
 function placePin(key,x,y){
   const el=pinElements.get(key);
   el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,'+(el.tagName==='A'?'13px':'-50%')+')';
 }
 function fallback(){
-  viewer?.terminate();viewer=null;roomFrame=null;waiting=false;requestDraw();
+  viewer?.terminate();viewer=null;roomFrame=queued=lastRequest=null;waiting=false;requestDraw();
 }
 function loadRoom(){
   if(booted||narrow.matches||reduce.matches||navigator.connection?.saveData||navigator.deviceMemory<=2)return;
   booted=true;
   if(!window.Worker||!window.WebGL2RenderingContext||!room.transferControlToOffscreen)return;
   try{
-    viewer=new Worker(new URL('viewer.js?v=6',document.baseURI),{type:'module'});
+    viewer=new Worker(new URL('viewer.js?v=7',document.baseURI),{type:'module'});
     viewer.onerror=fallback;
     viewer.onmessage=({data})=>{
       if(data.kind==='fallback'){fallback();return}
@@ -105,7 +105,8 @@ function loadRoom(){
       if(data.kind==='frame'){
         roomFrame=data;
         if(!lastRequest&&ink.textContent)typeInRoom(ink.textContent);
-      }else lastRequest=null;
+        if(queued)sendPose(queued);
+      }else queued=lastRequest=null;
       requestDraw();
     };
     const canvas=room.transferControlToOffscreen();
@@ -117,15 +118,19 @@ function typeInRoom(text){
   if(!roomFrame||!viewer)return;
   viewer.postMessage({kind:'type',text});revision++;
 }
+function sendPose(pose){
+  queued=null;waiting=true;lastRequest=pose;viewer.postMessage(pose);
+}
 function paintRoom(p){
   const [x,y]=effects.pointer();
-  if(waiting)return;
   const a=lastRequest;
   if(a&&a.p===p&&a.w===w&&a.h===h&&a.light===light&&a.revision===revision&&
-    Math.abs(x-a.x)<.002&&Math.abs(y-a.y)<.002)return;
-  waiting=true;
-  lastRequest={kind:'paint',p,x,y,light,w,h,dpr:devicePixelRatio,revision};
-  viewer.postMessage(lastRequest);
+    Math.abs(x-a.x)<.002&&Math.abs(y-a.y)<.002){queued=null;return}
+  const pose={kind:'paint',p,x,y,light,w,h,dpr:devicePixelRatio,revision};
+  // A busy renderer gets the latest target as soon as it releases a frame.
+  // Never let an old trail of wheel events accumulate in the worker.
+  if(waiting)queued=pose;
+  else sendPose(pose);
 }
 // Decode neighbouring views early. Blend the same two layers in either
 // direction instead of restarting a timed transition on every reversal.
@@ -145,8 +150,7 @@ function stillFrame(p){
     baseFrame=base;topFrame=top;
     base.style.opacity='1';
   }
-  // Resolve the dissolve to a single sharp view if the reader pauses.
-  if(top)top.style.opacity=smooth(.22,.78,t)*(1-rest)+Math.round(t)*rest;
+  route.stillsMotion(false,p,i,top);
   return t<.5?lower.ready:!!upper?.ready;
 }
 function renderRoom(p){
@@ -156,6 +160,7 @@ function renderRoom(p){
   if(live!==usingWebGL){
     usingWebGL=live;room.style.opacity=live?'1':'0';applied=null;
     if(!live)placeFallback();
+    else route.stillsMotion(true);
     if(ink.textContent)ink.style.display=live||lastId!=='contact'?'none':'block';
   }
   if(live)p=roomFrame.p;
@@ -191,42 +196,24 @@ function renderRoom(p){
   }
   effects.desk(p,live,showPins,ready);
   if(!orbit.open)planets?.show(show?orb:null);
-  veil.style.opacity=smooth(0,.68,p);
 }
 function resize(){
   w=study.clientWidth;h=study.clientHeight;
   const y=scrollY;
   tops=sectionsOnPage.map(s=>s.getBoundingClientRect().top+y);
-  roomTops=tops.slice(6,18);
   route.resize(w,h,tops);
   effects?.resize(w,h,tops);
   path.setAttribute('d',narrow.matches?'M40 291 L160 219 L280 150 L220 75 L350 0':widePath);
   if(!usingWebGL)placeFallback();
   requestDraw();
 }
-// The page owns the scroll position. A single damped playhead moves the
-// scenery, captions and camera within the sticky viewport in either direction.
-let position=null,previousTime,rest=1;
-function draw(now){
+// Read native scroll once. Wheel, touch, keyboard, the tour and anchor
+// links all use the same position without adding a second easing curve.
+function draw(){
   raf=0;
   if(!tops||!effects)return;
   const y=Math.max(0,scrollY);
-  const dt=Math.min(.09,Math.max(.001,(now-previousTime)/1000||1/60));
-  previousTime=now;
-  if(position===null||reduce.matches||y>=tops[18]||Math.abs(y-position)<.45)position=y;
-  else{
-    position+=(y-position)*(1-Math.exp(-dt*(narrow.matches?20:12)));
-    requestDraw();
-  }
-  // At rest finish the dissolve to one view, even if the wheel stops
-  // between chapters. Never move the document to make this happen.
-  const resting=scrolling?0:1;
-  if(position<tops[6]||position>tops[18]||reduce.matches||Math.abs(resting-rest)<.002)rest=resting;
-  else{
-    rest+=(resting-rest)*(1-Math.exp(-dt*(scrolling?23:18)));
-    requestDraw();
-  }
-  const {id,camera}=route.draw(position,y,rest);
+  const {id,camera}=route.draw(y);
   if(lastId!==id){
     lastId=id;
     for(const a of links){
@@ -235,20 +222,31 @@ function draw(now){
     }
     root.dataset.page=id;
   }
-  if(!usingWebGL&&position>tops[4]&&position<tops[6])photo(0);
+  if(!usingWebGL&&y>tops[3]&&y<tops[6]){
+    photo(0);
+    if(y>tops[4]&&!navigator.connection?.saveData)photo(1);
+  }
   if(camera!==null)renderRoom(camera);
-  else if(!orbit.open)planets?.show(position<tops[3]?earth:null);
+  else{
+    queued=null;
+    if(!orbit.open)planets?.show(y<tops[3]?earth:null);
+  }
 }
 function requestDraw(){if(!raf)raf=requestAnimationFrame(draw)}
 // The last generated globe frame travels with the page during a scroll.
 let scrollEnd;
+function endScroll(){
+  if(!scrolling)return;
+  scrolling=false;planets?.scrolling(false);
+}
+const nativeEnd='onscrollend' in document;
+if(nativeEnd)document.addEventListener('scrollend',endScroll,{passive:true});
 addEventListener('scroll',()=>{
   if(!scrolling){scrolling=true;planets?.scrolling(true)}
-  clearTimeout(scrollEnd);
-  scrollEnd=setTimeout(()=>{
-    scrolling=false;planets?.scrolling(false);
-    requestDraw();
-  },115);
+  if(!nativeEnd){
+    clearTimeout(scrollEnd);
+    scrollEnd=setTimeout(endScroll,155);
+  }
   requestDraw();
 },{passive:true});
 addEventListener('pageshow',resize);
@@ -258,7 +256,7 @@ function warmup(){
 }
 addEventListener('load',warmup,{once:true});
 narrow.addEventListener('change',warmup);
-reduce.addEventListener('change',()=>{requestDraw();warmup()});
+reduce.addEventListener('change',()=>{resize();warmup()});
 const dimensions=new ResizeObserver(resize);
 for(const node of [study,$('#journey'),$('#about'),$('#socials')])dimensions.observe(node);
 applyTheme();resize();

@@ -173,13 +173,10 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
     if(!inspect.hidden&&activeSpot!==i){
       activeSpot=i;inspect.lastElementChild.textContent=spots[i][0];inspect.dataset.n=i;
     }
-    const drift=mobile||reduce.matches?0:1;
-    if(!live){
+    if(!live&&!mobile&&!reduce.matches){
       const [x,y]=pointer();
-      const zoom=reduce.matches?1:1+Math.sin(Math.PI*dist)**2*.096+drift*.032;
-      lens.style.transform='translate3d('+(-x*13*drift)+'px,'+(-y*7*drift)+'px,0) scale('+zoom+')';
-      lens.style.transformOrigin='60% 46%';
-    }else if(lens.style.transform)lens.style.transform='';
+      lens.style.translate=(-x*13).toFixed(2)+'px '+(-y*7).toFixed(2)+'px';
+    }else if(lens.style.translate)lens.style.translate='';
   }
   function pointer(){
     const k=reduce.matches||narrow.matches||drawer.open||orbit.open?0:1;
