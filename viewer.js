@@ -1,5 +1,5 @@
 import * as THREE from './assets/three.js';
-import {buildRoom,pins,shots} from './room.js';
+import {buildRoom,pins,shots} from './room.js?v=6';
 
 // Bake the many stationary objects sharing a finish into the same draw call.
 function batch(root,animated){
@@ -123,11 +123,11 @@ export async function mount(canvas,showFallback){
         deskLight.intensity=light?.85:6.8;shelfLight.intensity=light?.62:2.7;
         underLight.intensity=light?.22:4.5;skyLight.intensity=light?1.5:3.8;
       }
-      const idx=Math.floor(progress),t=progress-idx,a=shots[idx],b=shots[Math.min(idx+1,6)];
+      const idx=Math.floor(progress),t=progress-idx,a=shots[idx],b=shots[Math.min(idx+1,shots.length-1)];
       eye.fromArray(a[0]).lerp(aux.fromArray(b[0]),t);aim.fromArray(a[1]).lerp(aux.fromArray(b[1]),t);
       const ratio=w/h,portrait=ratio<=1||w<=720,depth=Math.min(progress,1);
       const focus=mix(a[3],b[3],t);
-      const zoom=portrait?mix(1.54,1.8,depth):Math.min(1.4,Math.max(.95,1.55/ratio))+.12*Math.max(0,1-Math.abs(progress-2));
+      const zoom=portrait?mix(1.54,1.8,depth):Math.min(1.4,Math.max(.95,1.55/ratio))+.12*Math.max(0,1-Math.abs(progress-3));
       eye.sub(aim).multiplyScalar(zoom).add(aim);
       eye.x+=x*mix(.32,.11,depth);eye.y+=y*mix(.16,.066,depth);
       camera.position.copy(eye);camera.lookAt(aim);

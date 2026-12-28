@@ -3,7 +3,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
   const root=document.documentElement,orbit=$('#orbit'),drawer=$('#drawer'),dust=$('#stardust'),ctx=dust.getContext('2d');
   const lens=$('#lens'),panArea=$('#panArea'),inspect=$('#inspect');
   const hero=$('.hero'),sky=$('#homeStage .stars'),stars=$$('.constellation a');
-  let width,height,tops,previousY=null,pointerX=0,pointerY=0,px=0,py=0,activeSpot=null;
+  let width,height,tops,pointerX=0,pointerY=0,px=0,py=0,activeSpot=null;
   const light=()=>root.dataset.theme==='light';
   function theme(day){
     $('[data-orbit=sun]').textContent=day?'Night view':'Daylight';
@@ -13,7 +13,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
   // A tour is opt-in. Wheel, touch or keyboard navigation immediately hands
   // scrolling back to the visitor. No idle timer changes their reading position.
   const controls=$('#tour'),progress=$('#tour i'),play=$('[data-tour=pause]');
-  const names=['Home','Why me?','AI projects','Studio','CV','Projects','Research','Experience','Skills','Contact','About'];
+  const names=sectionsOnPage.map(el=>el.dataset.name||({talk:'Let’s talk',socials:'Stay close',about:'About'})[el.id]);
   let inTransit=false,playing=false,index=0,tourFrame=0,startTime=0,origin=0,journeyLength=0,elapsed=0;
   function endTour(){
     cancelAnimationFrame(tourFrame);playing=false;controls.hidden=true;root.classList.remove('touring');
@@ -26,7 +26,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
   function visit(n){
     if(n>=names.length){endTour();return}
     index=Math.max(0,n);
-    $('.tourState').textContent=String(index+1).padStart(2,'0')+' / 11  ·  '+names[index];
+    $('.tourState').textContent=String(index+1).padStart(2,'0')+' / '+names.length+'  ·  '+names[index];
     origin=scrollY;elapsed=0;
     journeyLength=reduce.matches||Math.abs(origin-tops[index])<5?0:1350;
     inTransit=!!(playing&&journeyLength);progress.style.transform='scaleX(0)';
@@ -76,6 +76,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
     endTour();orbit.showModal();planets.show(planets.atlas);planets.locate();
     syncSpin();time();clock=setInterval(time,1000);
   };
+  $$('[data-orbit-open]').forEach(b=>b.onclick=()=>$('#spinHint').click());
   spin.onclick=()=>{planets.spin(!planets.rotating());syncSpin()};
   $('[data-orbit=locate]').onclick=()=>{planets.spin(false);planets.locate();syncSpin()};
   $('[data-orbit=sun]').onclick=()=>$('#lighting').click();
@@ -125,7 +126,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
     ['FinBERT and VADER score the tone of financial news in my research. Try a small classifier on a headline of your own.','Test a headline',()=>lab(2)],
     ['I presented Smart Stock Predictor at IEEE ICES&T 2026. A follow-up study tested the effect of changing the prediction target.','Open the notebook',()=>openPanel('paper')]
   ];
-  const caption=$('#why .caption'),action=$('#why .next');
+  const caption=$('#whyStage .caption'),action=$('#whyStage .next');
   stars.forEach((s,i)=>{
     s.addEventListener('click',e=>{
       e.preventDefault();
@@ -157,7 +158,11 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
   panArea.onpointermove=e=>{if(drag)slide(drag.from+(drag.x-e.clientX)/Math.max(1,framing().sw-width))};
   panArea.onpointerup=panArea.onlostpointercapture=panArea.onpointercancel=()=>{drag=null};
   arrows.forEach(b=>b.onclick=()=>slide(roomPan+Number(b.dataset.pan)*.40));
-  const spots=[null,['View CV',()=>$('#cv .textlink').click()],['Open AI lab',()=>lab(0)],['Open notebook',()=>openPanel('paper')],['View timeline',()=>openPanel('jobs')],['Browse skills',()=>openPanel('stack')],['Type a message',()=>openPanel('letter')]];
+  const spots=[null,...$$('.stop').map(s=>{
+    const action=$('.stopActions .pill',s);
+    return [action.textContent.replace(' ↗','').replace(' ↓',''),()=>action.click()];
+  })];
+  spots[1]=['View CV',()=>$('[data-room=cv] .textlink').click()];
   inspect.onclick=()=>spots[activeSpot]?.[1]();
   function desk(p,live,showPins,loaded){
     const i=Math.round(p),dist=Math.abs(p-i);
@@ -189,7 +194,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
       for(const el of [hero,sky]){
         el.style.setProperty('--dx',pointerX*10+'px');el.style.setProperty('--dy',pointerY*-6+'px');
       }
-    }else if(scrollY>tops[3]-height&&scrollY<tops[10])requestDraw();
+    }else if(scrollY>tops[6]-height&&scrollY<tops[18])requestDraw();
   },{passive:true});
 
 
@@ -225,7 +230,7 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
   }
   // Start each reveal when its content enters the viewport. Keep it visible
   // on reverse scrolls so a change of direction never restarts the animation.
-  const revealTargets=[...sectionsOnPage,...$$('.constellation,.cases,#office .details')];
+  const revealTargets=[$('#about'),$('#socials'),$('#talk')];
   if('IntersectionObserver' in window){
     const reveal=new IntersectionObserver(entries=>{
       for(const {target,intersectionRatio} of entries)if(intersectionRatio>=.08){
@@ -235,24 +240,12 @@ window.startJourney=function({$, $$, clamp,smooth,reduce,narrow,planets,requestD
     revealTargets.forEach(s=>reveal.observe(s));
   }else revealTargets.forEach(s=>s.classList.add('present'));
   function resize(w,h,positions){
-    width=w;height=h;tops=positions;previousY=null;
-  }
-  function draw(y){
-    if(y===previousY)return;
-    if(previousY!==null&&Math.abs(y-previousY)<height*.65&&y<tops[3]+height&&!reduce.matches){
-      for(let n=1;n<=3;n++){
-        const point=tops[n]-height*.55;
-        if((previousY<point&&point<=y)||(previousY>=point&&point>y)){
-          burst(width*(n===3?.63:.5),height*(n===3?.42:.48),650,n===3?960:1070,n===3);
-        }
-      }
-    }
-    previousY=y;
+    width=w;height=h;tops=positions;
   }
   $('#homeStage').addEventListener('pointerdown',e=>{
     if(e.target.id==='earth')burst(e.clientX,e.clientY,88,570);
   });
-  if(scrollY<10&&!location.hash&&!reduce.matches)burst(innerWidth*.5,innerHeight*.48,1050,1130);
+  if(scrollY<10&&!location.hash&&!reduce.matches)burst(innerWidth*.5,innerHeight*.48,1050,975);
   else if(window.requestIdleCallback)requestIdleCallback(paintStars);
-  return {draw,resize,desk,pointer,reader,turn,theme};
+  return {resize,desk,pointer,reader,turn,theme};
 };

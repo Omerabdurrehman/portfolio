@@ -127,15 +127,15 @@ if(typeof document==='undefined'){
     let width,height;
     function resize(){
       width=home.clientWidth;height=home.clientHeight;
-      const r=Math.max(1.09*width,height*.95),cy=height*.193+r;
+      const r=Math.max(1.39*width,height*1.08),cy=height*(width>height?.055:.145)+r;
       home.style.setProperty('--radius',r+'px');
       home.style.setProperty('--top',(cy-r)+'px');
       const d=Math.min(devicePixelRatio,1.85,Math.sqrt(1550000/(width*height)));
-      send({id:'earth',w:Math.round(width*d),h:Math.round(height*d),r:r*d,cy:cy*d,pitch:width<height?-.32:-.47});
+      send({id:'earth',w:Math.round(width*d),h:Math.round(height*d),r:r*d,cy:cy*d,pitch:width<height?-.32:-.39});
     }
     try{
       if(window.OffscreenCanvas&&window.Worker&&HTMLCanvasElement.prototype.transferControlToOffscreen){
-        worker=new Worker(new URL('planet.js?v=4',document.baseURI));
+        worker=new Worker(new URL('planet.js?v=6',document.baseURI));
         worker.onmessage=e=>notify(e.data);
         worker.onerror=()=>{if(worker)fallback()};
         send=(m,transfers=[])=>worker.postMessage(m,transfers);

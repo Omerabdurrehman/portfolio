@@ -2,7 +2,7 @@
 import * as T from './assets/three.js';
 
 const PI=Math.PI;
-export const shots=[
+const views=[
   // [camera, subject, vertical field, horizontal framing]
   [[0,2.97,7.18],[0,1.91,-.34],42,0],
   [[.32,2.93,.9],[.62,2.99,-2.35],41,.19],
@@ -10,11 +10,17 @@ export const shots=[
   [[-.23,2.86,1.63],[-.13,1.39,.29],35,.19],
   [[-1.16,2.08,1.38],[-.91,1.65,-.42],32,.19],
   [[-2.85,2.31,1.65],[-3.87,2.08,-1.74],47,.18],
-  [[-1.68,2.32,1.94],[-1.94,1.66,.18],36,.18]
+  [[-1.68,2.32,1.94],[-1.94,1.66,.18],36,.18],
+  [[2.68,2.59,.83],[3.6,2.55,-1.8],45,.14],
+  [[1.21,2.06,1.32],[1.03,1.84,-.39],33,.13],
+  [[-1.08,3.31,-.39],[-1.73,3.43,-2.25],38,.13],
+  [[.06,2.09,4.08],[0,.65,2.32],42,.10]
 ];
+// The room overview and the final chapter share one viewpoint.
+export const shots=[0,1,7,2,8,3,4,5,6,9,10,0].map(n=>views[n]);
 export const pins={
   cv:[.62,2.15,-2.21], projects:[2.22,1.98,-.01], research:[-.13,1.43,.57],
-  experience:[-.88,1.92,-.41], skills:[-3.97,1.92,-1.45],contact:[-1.96,1.78,.24]
+  experience:[-.88,1.92,-.41], skills:[-3.97,1.92,-1.45],contact:[-1.96,1.78,.24], education:[3.55,2.47,-1.53], resources:[-1.73,3.38,-2.15], meet:[0,.92,1.99]
 };
 
 export function buildRoom(){
@@ -263,4 +269,3 @@ export function buildRoom(){
   }
   return {room,materials,orb,keys,paper}
 }
-

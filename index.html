@@ -19,79 +19,121 @@
   <script>
     try{if(localStorage.getItem('omer-theme')==='light')document.documentElement.dataset.theme='light'}catch{}
   </script>
-  <script defer src="planet.js?v=4"></script>
+  <script defer src="planet.js?v=6"></script>
+  <script>
+    const preload=document.createElement('link');
+    preload.rel='preload';preload.as='image';preload.fetchPriority='high';
+    preload.href='assets/globe-'+(document.documentElement.dataset.theme==='light'?'day':'night')+'.jpg';
+    document.head.append(preload);
+  </script>
   <link rel="preload" href="assets/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
-  <link rel="stylesheet" href="experience.css?v=5">
-  <script src="lab.js?v=4" defer></script>
-  <script src="motion.js?v=5" defer></script>
-  <script src="script.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="experience.css?v=6">
+  <script src="lab.js?v=6" defer></script>
+  <script src="motion.js?v=6" defer></script>
+  <link rel="stylesheet" href="journey.css?v=6">
+  <script src="flight.js?v=6" defer></script>
+  <script src="script.js?v=6" defer></script>
 </head>
 <body>
-  <a class="skip" href="#work">Skip to projects</a>
+
+  <a class="skip" href="#studio">Skip to the room</a>
   <header>
     <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
     <nav id="mainNav" aria-label="Portfolio">
-      <a href="#work">AI projects</a><a href="#research">Research</a><a href="#experience">Experience</a>
-      <a href="#studio">Studio</a><a href="#skills">Skills</a><a href="#about">About</a><a href="#cv">CV</a><a class="menu-contact" href="#contact">Contact</a>
+      <a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a>
+      <a href="#lab-room">AI lab</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#about">About</a>
+      <a class="menu-contact" href="#studio">Room</a><a class="menu-contact" href="#contact">Contact</a>
     </nav>
     <div class="tools">
-      <button class="lab-open" data-lab="0"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="currentColor"><path d="M8 2Q8 10 0 11Q8 12 8 20Q9 12 17 11Q9 10 8 2M16 0Q16 4 12 4Q16 5 16 9Q17 5 20 4Q17 4 16 0"/></svg>AI lab</button>
+      <button id="sound" aria-label="Ambient sound" aria-pressed="false" title="Turn on ambient sound"><i></i><i></i><i></i><i></i><i></i></button>
       <button id="lighting" title="Switch to daylight" aria-label="Switch to daylight" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.6 13.7A9.8 9.8 0 0 1 10.3 2.4a9.8 9.8 0 1 0 11.3 11.3Z"/></svg>
+        <span class="cord" aria-hidden="true"><i></i><b></b><em></em></span><span class="pull">Pull</span>
       </button>
-      <a href="#contact">Contact</a>
+      <a href="#contact">Let’s talk</a>
       <button id="menu" aria-label="Open menu" aria-controls="mainNav" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
   <main>
-    <section id="home" aria-label="Introduction"><div id="homeStage">
-      <div class="earthView">
-      <div class="stars"></div>
-      <div id="horizon"></div>
-      <canvas id="earth" role="slider" tabindex="0" aria-label="Rotate Earth" aria-valuemin="0" aria-valuemax="359" aria-valuenow="72" aria-describedby="spinHint"></canvas>
-      <div id="air"></div>
-      </div>
-      <div class="hero">
-        <button id="spinHint" type="button" aria-label="Open interactive globe" title="Drag to spin the Earth or click for orbit view"><svg width="31" height="18" viewBox="0 0 32 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><circle cx="16" cy="9" r="8"/><ellipse cx="16" cy="9" rx="3.6" ry="8"/><path d="M8 9h16M5 6l-3 3 3 3m22-6 3 3-3 3"/></svg><span>Drag to spin</span><i></i>Orbit view <span aria-hidden="true">↗</span></button>
-        <h1 aria-label="Omer Abdur Rehman"><span><i>O</i><i>M</i><i>E</i><i>R</i></span><b>.</b></h1>
-        <p>AI/ML Engineer</p>
-      </div>
-      <div class="corners">
-        <div><strong>Omer Abdur Rehman</strong><span>Bahawalpur, Pakistan</span></div>
-        <div class="heroControls"><button id="playTour" aria-label="Play portfolio tour"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>Play tour</button><a id="explore" href="#why" aria-label="Scroll to explore"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="M12 3v17M5 13l7 7 7-7"/></svg></a></div>
-        <a class="pill solid" href="#work">View AI projects <span aria-hidden="true">↗</span></a>
-      </div>
-    </div></section>
-        <section id="why" aria-labelledby="whyme"><div class="screen" id="whyStage">
-          <div class="stars"></div><h2 id="whyme">Why me?</h2><span class="chooseStar">Select a star to explore</span>
+    <div id="journey">
+      <div class="cue" id="home" data-t="0" data-name="Home" style="top:0svh" aria-hidden="true"></div>
+      <div class="cue" id="why" data-t="1.64" data-name="Why me?" style="top:164svh" aria-hidden="true"></div>
+      <div class="cue" id="mission" data-t="2.64" data-name="AI/ML" style="top:264svh" aria-hidden="true"></div>
+      <div class="cue" id="roots" data-t="3.64" data-name="Bahawalpur" style="top:364svh" aria-hidden="true"></div>
+      <div class="cue" id="work" data-t="4.65" data-name="AI projects" style="top:465svh" aria-hidden="true"></div>
+      <div class="cue" id="window" data-t="5.64" data-name="The window" style="top:564svh" aria-hidden="true"></div>
+      <div class="cue" id="studio" data-t="7" data-name="Room" style="top:700svh" aria-hidden="true"></div>
+      <div class="cue" id="cv" data-t="8.26" data-name="CV" style="top:826svh" aria-hidden="true"></div>
+      <div class="cue" id="education" data-t="9.52" data-name="Education" style="top:952svh" aria-hidden="true"></div>
+      <div class="cue" id="projects" data-t="10.78" data-name="Projects" style="top:1078svh" aria-hidden="true"></div>
+      <div class="cue" id="lab-room" data-t="12.04" data-name="AI lab" style="top:1204svh" aria-hidden="true"></div>
+      <div class="cue" id="research" data-t="13.3" data-name="Research" style="top:1330svh" aria-hidden="true"></div>
+      <div class="cue" id="experience" data-t="14.56" data-name="Experience" style="top:1456svh" aria-hidden="true"></div>
+      <div class="cue" id="skills" data-t="15.82" data-name="Skills" style="top:1582svh" aria-hidden="true"></div>
+      <div class="cue" id="contact" data-t="17.08" data-name="Contact" style="top:1708svh" aria-hidden="true"></div>
+      <div class="cue" id="resources" data-t="18.34" data-name="Resources" style="top:1834svh" aria-hidden="true"></div>
+      <div class="cue" id="meet" data-t="19.6" data-name="Meet" style="top:1960svh" aria-hidden="true"></div>
+      <div class="cue" id="bio" data-t="20.86" data-name="About" style="top:2086svh" aria-hidden="true"></div>
+      <div id="film">
+        <div class="space layer" id="homeStage">
+          <div class="stars"></div>
+          <div class="earthView">
+            <div id="horizon"></div>
+            <canvas id="earth" role="slider" tabindex="0" aria-label="Rotate Earth" aria-valuemin="0" aria-valuemax="359" aria-valuenow="72" aria-describedby="dragTip"></canvas>
+            <div id="air"></div>
+          </div>
+          <div class="sunrise"></div>
+        </div>
+        <div class="layer picture" id="fields" aria-hidden="true"><img src="assets/sutlej.webp" alt="" decoding="async" fetchpriority="low"></div>
+        <div class="layer picture" id="town" aria-hidden="true"><div class="street"><i></i></div></div>
+        <div class="layer" id="flash" aria-hidden="true"></div>
+        <div class="layer" id="intro" data-frame="home">
+          <div class="hero">
+            <h1 aria-label="Omer Abdur Rehman"><span><i>O</i><i>M</i><i>E</i><i>R</i><i>.</i></span></h1>
+            <span id="dragTip">Drag to spin &nbsp; · &nbsp; Tap for orbit</span>
+          </div>
+          <div class="nameTag">Omer Abdur Rehman<br>Bahawalpur, Pakistan</div>
+          <div class="specialities">Computer vision<br>Natural language processing<br><strong>AI/ML Engineer</strong></div>
+          <div class="quick">
+            <button id="playTour" aria-label="Play portfolio tour"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1L11 6L2 11Z"/></svg>Play tour</button>
+            <a id="explore" href="#why" aria-label="Scroll to explore">↓</a>
+            <button id="spinHint" aria-label="Open interactive globe">Orbit view</button>
+          </div>
+        </div>
+        <canvas id="warp" aria-hidden="true" width="1200" height="730"></canvas>
+        <section class="layer story" id="whyStage" data-frame="why" aria-labelledby="whyme" inert>
+          <h2 id="whyme">Why me?</h2>
           <div class="constellation">
             <svg viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" aria-hidden="true">
               <path id="trajectory" d="M0 214 L236 88 L494 162 L738 60 L1000 0" stroke="currentColor" stroke-width="1.45" pathLength="1"/>
             </svg>
-            <a href="#work" style="--x:0%;--y:71.33%"><i></i><b>Data</b><span>Price histories<br>News headlines</span></a>
-            <a href="#research" style="--x:23.6%;--y:29.33%"><i></i><b>Prediction</b><span>Random Forest<br>Time series</span></a>
-            <a href="#work" style="--x:49.4%;--y:54%"><i></i><b>Vision</b><span>Object detection<br>YOLOv8</span></a>
-            <a href="#skills" style="--x:73.8%;--y:20%"><i></i><b>NLP</b><span>FinBERT<br>Local LLMs</span></a>
-            <a href="#research" style="--x:100%;--y:0%"><i></i><b>Research</b><span>Walk-forward tests<br>IEEE ICES&amp;T</span></a>
+            <a href="#work" style="--x:0%;--y:71.33%"><i></i><b>Data</b><span>Price histories<br><span class="separator"> · </span>News headlines</span></a>
+            <a href="#research" style="--x:23.6%;--y:29.33%"><i></i><b>Prediction</b><span>Random Forest<br><span class="separator"> · </span>Time series</span></a>
+            <a href="#work" style="--x:49.4%;--y:54%"><i></i><b>Vision</b><span>Object detection<br><span class="separator"> · </span>YOLOv8</span></a>
+            <a href="#skills" style="--x:73.8%;--y:20%"><i></i><b>NLP</b><span>FinBERT<br><span class="separator"> · </span>Local LLMs</span></a>
+            <a href="#research" style="--x:100%;--y:0%"><i></i><b>Research</b><span>Walk-forward tests<br><span class="separator"> · </span>IEEE ICES&amp;T</span></a>
           </div>
-          <p class="caption">Can headlines improve a stock forecast? I tested that question on Apple and Microsoft, then expanded the price study to ten companies.</p>
-          <a href="#research" class="pill next">Read my research <span aria-hidden="true">↗</span></a>
-        </div></section>
-        <section id="work"><div class="screen city" id="workStage">
-          <div class="cityView" aria-hidden="true"></div>
-          <div class="showcase">
-            <h2>AI in focus<span>.</span></h2>
-            <div class="cases">
-              <button data-open="work" data-case="0"><small>01</small><span>Smart Stock Predictor<em>Time series · FinBERT &amp; VADER</em></span><b aria-hidden="true">↗</b></button>
-              <button data-open="work" data-case="1"><small>02</small><span>Waste Detection<em>Computer vision · YOLOv8</em></span><b aria-hidden="true">↗</b></button>
-              <button data-open="work" data-case="2"><small>03</small><span>Portfolio-Pilot<em>Local language models · Ollama</em></span><b aria-hidden="true">↗</b></button>
-            </div>
-            <div class="cityActions"><button class="pill solid" data-lab="0">Try AI demos <span aria-hidden="true">↗</span></button><a href="#studio" class="pill">Enter studio <span aria-hidden="true">↓</span></a></div>
-          </div>
-        </div></section>
-        <div id="office">
+
+          <p class="caption">I work with numbers, images and language. Select a star to explore a project.</p>
+          <a class="next" href="#research">Read my research <span>↗</span></a>
+        </section>
+        <section class="layer story mission" data-frame="mission" inert><h2>I build systems<br>that learn.</h2></section>
+        <section class="layer story" data-frame="roots" inert>
+          <h2>From<br>Bahawalpur.</h2>
+          <p class="caption">I’m Omer. I studied computer systems engineering in Bahawalpur, Pakistan, where I built my first sensor networks.</p>
+        </section>
+        <section class="layer story" data-frame="work" inert>
+          <h2>I train<br>AI models.</h2>
+          <p class="caption">I use financial news to study stock prices, train models to spot waste and build tools with local language models.</p>
+          <div class="cityActions"><button data-open="work">Explore projects ↗</button><button data-lab="0">Try AI demos ↗</button></div>
+        </section>
+        <section class="layer story" data-frame="window" inert>
+          <h2>Inside<br>my lab.</h2>
+          <p class="caption">The notebook holds my research. The globe opens three experiments you can run here.</p>
+          <a class="lit" href="#studio" aria-label="Enter the room through the lit window"></a>
+        </section>
+        <a id="skipRoom" class="pill" href="#studio">Skip to the room</a>
+        <div class="layer" id="office" inert>
           <div id="study">
             <div id="lens"><div id="stills" aria-hidden="true"></div>
             <canvas id="room" aria-hidden="true"></canvas>
@@ -104,11 +146,11 @@
             </div>
             <button id="inspect" hidden><span class="beacon" aria-hidden="true">+</span><span></span></button>
           </div>
-        <section class="screen" id="studio" aria-label="Interactive office">
-          <h2>Come in.</h2>
-          <div class="panControls"><button aria-label="Pan left" data-pan="-1">←</button><span>Drag the room. Tap an object.</span><button aria-label="Pan right" data-pan="1">→</button></div>
-          <span class="deskPrompt">Select an object to look closer</span>
-          <div class="pins" hidden>
+
+          <section class="screen" data-room="studio" aria-label="Interactive office">
+            <h2>Come in.</h2>
+            <div class="panControls"><button aria-label="Pan left" data-pan="-1">←</button><span>Drag the room. Tap an object.</span><button aria-label="Pan right" data-pan="1">→</button></div>
+            <div class="pins" hidden>
             <a href="#cv" data-pin="cv">CV</a>
             <a href="#projects" data-pin="projects">Projects</a>
             <a href="#experience" data-pin="experience">Experience</a>
@@ -117,63 +159,111 @@
             <a href="#contact" data-pin="contact">Contact</a>
             <button data-pin="lamp" title="Switch the lamp" aria-label="Switch the desk lamp"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M8 16q0-2-2-4A7 7 0 1 1 18 12q-2 2-2 4Zm1 3h6m-5 3h4"/></svg></button>
             <button data-pin="kite" aria-label="Open AI lab from the kite" title="Open AI lab">✦</button>
+            <a href="#education" data-pin="education">Education</a>
+            <a href="#resources" data-pin="resources">Resources</a>
+            <a href="#meet" data-pin="meet">Meet</a>
           </div>
         </section>
-        <section class="screen stop" id="cv">
-          <h2>CV</h2>
-          <div class="details">
-            <h3>Omer Abdur Rehman</h3>
-            <p>Computer Systems Engineering graduate from The Islamia University of Bahawalpur. I specialise in machine learning, computer vision and natural language processing.</p>
-            <div class="actions"><a class="pill solid" href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" download>Download CV</a><a href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" target="_blank" rel="noopener" class="textlink">View PDF</a></div>
-          </div>
-        </section>
-        <section class="screen stop" id="projects">
-          <h2>Projects</h2>
-          <div class="details">
-            <h3>Smart Stock Predictor</h3>
-            <p>I trained a Random Forest to predict the next closing price and tested whether sentiment in financial headlines improved its forecasts.</p>
-            <div class="actions"><button class="pill solid" data-open="work">Explore all projects</button><a class="textlink" href="https://github.com/Omerabdurrehman" target="_blank" rel="noopener">GitHub</a></div>
-          </div>
-        </section>
-        <section class="screen stop" id="research">
-          <h2>Research</h2>
-          <div class="details">
-            <h3>IEEE ICES&amp;T 2026</h3>
-            <p>I presented Smart Stock Predictor at the conference. My follow-up asks how much the choice of prediction target changes the results.</p>
-            <button class="pill solid" data-open="paper">Read research summary</button>
-          </div>
-        </section>
-        <section class="screen stop" id="experience">
-          <h2>Experience</h2>
-          <div class="details">
-            <h3>Three AI/ML internships</h3>
-            <p>At PITB, ARCH Technologies and Datheon, I prepared datasets, trained models and examined where their predictions went wrong.</p>
-            <button class="pill solid" data-open="jobs">View experience</button>
-          </div>
-        </section>
-        <section class="screen stop" id="skills">
-          <h2>Skills</h2>
-          <div class="details">
-            <h3>Machine learning in Python</h3>
-            <p>I use scikit-learn for forecasting, YOLOv8 for object detection and FinBERT to score the sentiment of financial news.</p>
-            <button class="pill solid" data-open="stack">Explore my skills</button>
-          </div>
-        </section>
-        <section class="screen stop" id="contact">
-          <h2>Contact</h2>
-          <div class="details">
-            <h3>Let’s talk.</h3>
-            <p>I’m open to AI/ML roles, remote opportunities and research collaborations.</p>
-            <div class="mailrow"><a href="mailto:omerrehman000@gmail.com">omerrehman000@gmail.com</a>
+
+          <section class="screen stop" data-room="cv" inert>
+            <h2>CV</h2>
+            <div class="details"><h3>Omer Abdur Rehman</h3><p>I’m an AI/ML engineer with a background in computer systems engineering. My CV covers my work, education and research.</p></div>
+            <div class="stopActions"><a class="textlink" href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" target="_blank" rel="noopener">View CV ↗</a><a class="pill solid" href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" download>Download CV ↓</a></div>
+          </section>
+          <section class="screen stop" data-room="education" inert>
+            <h2>Education</h2>
+            <div class="details"><h3>The Islamia University of Bahawalpur</h3><p>I earned my BSc in Computer Systems Engineering in 2026. My early projects used sensors, microcontrollers and automation.</p></div>
+            <div class="stopActions"><button class="pill solid" data-open="work" data-case="3">View hardware projects</button></div>
+          </section>
+          <section class="screen stop" data-room="projects" inert>
+            <h2>Projects</h2>
+            <div class="details"><h3>Smart Stock Predictor</h3><p>I combined price history with financial headlines to forecast the next close, then tested each prediction on an unseen trading day.</p></div>
+            <div class="stopActions"><button data-open="work" class="textlink">All projects ↗</button><button class="pill solid" data-orbit-open>Enter orbit</button></div>
+          </section>
+          <section class="screen stop" data-room="lab-room" inert>
+            <h2>AI lab</h2>
+            <div class="details"><h3>Run an experiment</h3><p>Switch news sentiment on and off, match an object detection to a label, or test a headline of your own.</p></div>
+            <div class="stopActions"><button data-lab="0" class="pill solid">Open AI lab</button></div>
+          </section>
+          <section class="screen stop" data-room="research" inert>
+            <h2>Research</h2>
+            <div class="details"><h3>IEEE ICES&amp;T 2026</h3><p>I presented Smart Stock Predictor at IEEE ICES&amp;T. A follow-up study asked how much of the change in error came from the prediction target.</p></div>
+            <div class="stopActions"><button class="pill solid" data-open="paper">Read the notebook</button></div>
+          </section>
+          <section class="screen stop" data-room="experience" inert>
+            <h2>Experience</h2>
+            <div class="details"><h3>Three AI/ML internships</h3><p>I worked with PITB, ARCH Technologies and Datheon on data preparation, computer vision and model evaluation.</p></div>
+            <div class="stopActions"><button class="pill solid" data-open="jobs">View timeline</button></div>
+          </section>
+          <section class="screen stop" data-room="skills" inert>
+            <h2>Skills</h2>
+            <div class="details"><h3>Machine learning in Python</h3><p>I use scikit-learn for forecasting, YOLOv8 for object detection and FinBERT to analyse financial news.</p></div>
+            <div class="stopActions"><button class="pill solid" data-open="stack">Explore my skills</button></div>
+          </section>
+          <section class="screen stop" data-room="contact" inert>
+            <h2>Contact</h2>
+            <div class="details"><h3>Let’s talk.</h3><p>I’m open to AI/ML roles, remote opportunities and research collaborations.</p><div class="mailrow"><a href="mailto:omerrehman000@gmail.com">omerrehman000@gmail.com</a>
               <button class="copy" aria-label="Copy email address" title="Copy email"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5a2 2 0 0 1 2-2h9"/></svg></button>
             </div>
-            <div class="actions"><button class="pill solid" data-open="letter">Write a message</button><a class="textlink" href="https://www.linkedin.com/in/omerabdurrehman" target="_blank" rel="noopener">LinkedIn</a></div>
-          </div>
-        </section>
-        <nav class="deskbar" aria-label="Office tour">
-          <a href="#studio">Room</a><a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a><a href="#about">About</a>
-        </nav>
+            </div>
+            <div class="stopActions"><button class="pill solid" data-open="letter">Write a message</button></div>
+          </section>
+          <section class="screen stop" data-room="resources" inert>
+            <h2>Resources</h2>
+            <div class="details"><h3>Code and experiments</h3><p>Explore my earlier Market Pulse project on GitHub or try a language classifier in your browser.</p></div>
+            <div class="stopActions"><button class="textlink" data-lab="2">Try a headline ↗</button><a class="pill solid" href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">View source ↗</a></div>
+          </section>
+          <section class="screen stop" data-room="meet" inert>
+            <h2>Meet</h2>
+            <div class="details"><h3>Meet over tea</h3><p>I’m based in Bahawalpur. Pick a time in your time zone to draft a meeting request.</p></div>
+            <div class="stopActions"><button class="pill solid" id="schedule">Choose a time</button></div>
+          </section>
+          <section class="screen stop" data-room="bio" inert>
+            <h2>About</h2>
+            <div class="details"><h3>How I got here</h3><p>I started with circuits and sensors. Today I train models to understand images, news and time series.</p></div>
+            <div class="stopActions"><a href="#about" class="pill solid">More about me</a></div>
+          </section>
+          <nav class="deskbar" aria-label="Office tour">
+            <a href="#cv"><small>01</small>CV</a>
+            <a href="#education"><small>02</small>Education</a>
+            <a href="#projects"><small>03</small>Projects</a>
+            <a href="#lab-room"><small>04</small>AI lab</a>
+            <a href="#research"><small>05</small>Research</a>
+            <a href="#experience"><small>06</small>Experience</a>
+            <a href="#skills"><small>07</small>Skills</a>
+            <a href="#contact"><small>08</small>Contact</a>
+            <a href="#resources"><small>09</small>Resources</a>
+            <a href="#meet"><small>10</small>Meet</a>
+            <a href="#bio"><small>11</small>About</a>
+          </nav>
+          <div class="counter"><a href="#studio">Room</a><span></span></div>
+          <nav class="stepper" aria-label="Browse the room"><a href="#studio" aria-label="Previous room stop">←</a><a href="#education" aria-label="Next room stop">→</a></nav>
         </div>
+      </div>
+    </div>
+    <section class="outro" id="talk">
+      <h2><button data-open="letter">Let’s talk</button></h2>
+      <nav aria-label="Quick links">
+        <a class="pill" href="#about">About</a><a class="pill" href="#cv">CV</a><button class="pill" data-open="work">Projects</button>
+        <button class="pill" data-open="paper">Research</button><button class="pill" data-lab="0">AI lab</button>
+        <a class="pill" href="#studio">Room</a><button data-open="letter" class="pill solid">Contact me</button>
+      </nav>
+    </section>
+    <section class="outro" id="socials">
+      <h2>Stay close</h2>
+      <div class="rope">
+        <svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M-4 6 Q500 146 1004 6" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>
+        <a class="tag linked" target="_blank" rel="noopener" href="https://www.linkedin.com/in/omerabdurrehman">
+          <b aria-hidden="true">in</b><strong>LinkedIn</strong><span>Work and research updates.</span><em>Connect ↗</em>
+        </a>
+        <button class="tag message" data-open="letter">
+          <b aria-hidden="true">@</b><strong>Email</strong><span>Roles and collaborations.</span><em>Write to me ↗</em>
+        </button>
+        <a class="tag source" target="_blank" rel="noopener" href="https://github.com/Omerabdurrehman">
+          <b aria-hidden="true">&lt;&gt;</b><strong>GitHub</strong><span>My projects and code.</span><em>Explore ↗</em>
+        </a>
+      </div>
+    </section>
     <section id="about" aria-label="About Omer">
       <div class="mosaic">
         <button class="playing" aria-label="Turn Omer's portrait card over" aria-pressed="false">
@@ -188,15 +278,15 @@
           </span>
         </button>
         <article class="aboutintro">
-          <h2>About me.</h2>
-          <p>I’m Omer, an AI/ML engineer from Bahawalpur, Pakistan. I started by programming sensors to read the world around them. Now I train models to find patterns in images, financial headlines and time series.</p>
+          <h2>AI/ML engineer.</h2>
+          <p>I’m Omer Abdur Rehman. I build and test models for forecasting, computer vision and language in Bahawalpur, Pakistan.</p>
         </article>
         <div class="tape"><span>Python</span><b>✦</b><span>YOLOv8</span><b>✦</b><span>FastAPI</span><b>✦</b><span>Computer vision</span><b>✦</b><span>NLP</span><b>✦</b><span>FinBERT</span></div>
         <a class="sun tile" href="#research"><small>Forecasting</small><i></i><strong>News sentiment</strong><span>Read my research</span></a>
         <a class="moon tile" href="#work" data-lab="1"><small>Computer vision</small><i></i><strong>Waste detection</strong><span>Try the vision demo</span></a>
-        <a class="edu tile" href="#cv"><small>2022 – 2026</small><strong>BSc Computer Systems Engineering</strong><span>The Islamia University of Bahawalpur</span></a>
+        <a class="edu tile" href="#education"><small>2022 – 2026</small><strong>BSc Computer Systems Engineering</strong><span>The Islamia University of Bahawalpur</span></a>
         <a class="network tile" href="#experience"><strong>5</strong><span>Roles &amp; internships</span></a>
-        <a class="note tile" href="#contact"><small>Get in touch</small><svg viewBox="0 0 72 48" aria-hidden="true"><rect x="2" y="2" width="68" height="44" rx="4"/><path d="M4 5l32 23L68 5M4 43l22-21m42 21L46 22"/></svg><strong>Say hello</strong></a>
+        <a class="note tile" href="#meet"><small><time id="teaClock"></time><br>in Bahawalpur</small><i class="tea" aria-hidden="true"></i><strong>Tea?</strong></a>
       </div>
       <footer>
         <a href="#home" class="wordmark">OMER<span>.</span></a>
@@ -227,11 +317,11 @@
     <div class="planetCopy">
       <small>Bahawalpur, Pakistan &nbsp; · &nbsp; <time id="clock"></time></small>
       <h2>Explore my <br>AI work<span>.</span></h2>
-      <p>Spin the globe or choose a demo to try.</p>
+      <p>Spin the globe, pick a project, or try its demo.</p>
       <div class="satellites">
-        <button data-lab="0"><span>01</span>Forecasting <b>↗</b></button>
-        <button data-lab="1"><span>02</span>Computer vision <b>↗</b></button>
-        <button data-lab="2"><span>03</span>Language <b>↗</b></button>
+        <div class="satellite"><button data-case="0" data-open="work"><span>01</span>Smart Stock Predictor ↗</button><button data-lab="0">Try demo</button></div>
+        <div class="satellite"><button data-case="1" data-open="work"><span>02</span>Waste Detection ↗</button><button data-lab="1">Try demo</button></div>
+        <div class="satellite"><button data-case="2" data-open="work"><span>03</span>Portfolio-Pilot ↗</button><button data-lab="2">Try demo</button></div>
       </div>
     </div>
   </dialog>
@@ -246,7 +336,7 @@
   </dialog>
   <div role="status" id="status"></div>
   <noscript>
-    <style>#home{background:url(assets/earth.webp) center / cover}#study,[data-open],.pins,.deskbar,#lighting,#menu,.copy,#spinHint{display:none!important}.stop{min-height:auto!important;padding-block:10vh!important}</style>
+    <style>#journey,#lighting,#sound,#menu,#mainNav,#stardust,[data-open]{display:none!important}</style><p>Omer Abdur Rehman · AI/ML Engineer · <a href="assets/Omer-Abdur-Rehman-CV.pdf">Read my CV</a> · <a href="mailto:omerrehman000@gmail.com">Email</a></p>
   </noscript>
 </body>
 </html>

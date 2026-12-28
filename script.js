@@ -11,8 +11,9 @@ const links=$$('header a[href^="#"],.deskbar a'),root=document.documentElement;
 const email='omerrehman000@gmail.com';
 const earth=$('#earth'),orb=$('#orb'),mini=$('#miniWrap'),pins=$('.pins');
 const path=$('#trajectory'),widePath=path.getAttribute('d'),header=$('header');
-const fallbackPins={lamp:[25.13,41.14],kite:[65.13,25.48],cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88]};
-const stops=$$('#office .screen'),sectionsOnPage=[$('#home'),$('#why'),$('#work'),...stops,$('#about')];
+const fallbackPins={lamp:[25.13,41.14],kite:[65.13,25.48],cv:[54.83,43.1],projects:[72.41,49.58],research:[48.59,61.61],experience:[41.59,49.67],skills:[16.54,47.53],contact:[29.6,53.88],education:[79.92,39.2],resources:[36.19,25.77],meet:[50,81.34]};
+const stops=$$('#office .screen'),sectionsOnPage=[...$$('.cue'),$('#talk'),$('#socials'),$('#about')];
+const route=window.startFlight({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narrow,requestDraw});
 let w,h,tops,roomTops,viewer=null,booted=false,raf=0,light=root.dataset.theme==='light';
 let lastId='',usingWebGL=false,planets,effects;
 try{planets=window.createPlanets()}catch{ $('#homeStage').classList.add('no-earth') }
@@ -53,10 +54,11 @@ $('.playing').onclick=e=>{
 };
 const photos=new Map();
 function photo(i){
-  if(i<0||i>6)return;
-  const src='assets/'+(light?'light-':'dark-')+i+'.webp';
+  if(i<0||i>=stops.length)return;
+  const asset=[0,1,7,2,8,3,4,5,6,9,10,0][i];
+  const src='assets/'+(light?'light-':'dark-')+asset+'.webp';
   if(!photos.has(src)){
-    const im=new Image();im.alt='';im.decoding='async';im.dataset.camera=i;
+    const im=new Image();im.alt='';im.decoding='async';im.dataset.camera=asset;
     im.onload=async()=>{
       try{await im.decode()}catch{if(!im.naturalWidth)return}
       im.ready=true;requestDraw();
@@ -75,7 +77,7 @@ function placeFallback(){
   for(const [k,v] of Object.entries({width:sw,height:sh,left,top}))stills.style.setProperty('--pan-'+k,v+'px');
   for(const [key,[u,v]] of Object.entries(fallbackPins)){
     const el=pinElements.get(key);
-    const x=sw*u/100+left,edge=({lamp:18,kite:18,cv:21,research:40,experience:48,skills:30,contact:35,projects:36})[key];
+    const x=sw*u/100+left,edge=({lamp:18,kite:18,cv:21,research:40,experience:48,skills:30,contact:35,projects:36,education:43,meet:26,resources:43})[key];
     el.classList.toggle('offview',x<edge||x>w-edge);
     placePin(key,x,sh*v/100+top);
   }
@@ -95,7 +97,7 @@ function loadRoom(){
   booted=true;
   if(!window.Worker||!window.WebGL2RenderingContext||!room.transferControlToOffscreen)return;
   try{
-    viewer=new Worker(new URL('viewer.js?v=4',document.baseURI),{type:'module'});
+    viewer=new Worker(new URL('viewer.js?v=6',document.baseURI),{type:'module'});
     viewer.onerror=fallback;
     viewer.onmessage=({data})=>{
       if(data.kind==='fallback'){fallback();return}
@@ -144,7 +146,7 @@ function stillFrame(p){
     base.style.opacity='1';
   }
   // Resolve the dissolve to a single sharp view if the reader pauses.
-  if(top)top.style.opacity=scrolling?smooth(.25,.75,t):Math.round(t);
+  if(top)top.style.opacity=smooth(.22,.78,t)*(1-rest)+Math.round(t)*rest;
   return t<.5?lower.ready:!!upper?.ready;
 }
 function renderRoom(p){
@@ -154,7 +156,7 @@ function renderRoom(p){
   if(live!==usingWebGL){
     usingWebGL=live;room.style.opacity=live?'1':'0';applied=null;
     if(!live)placeFallback();
-    if(ink.textContent)ink.style.display=live?'none':'block';
+    if(ink.textContent)ink.style.display=live||lastId!=='contact'?'none':'block';
   }
   if(live)p=roomFrame.p;
   const at=Math.round(p),aligned=Math.abs(p-at);
@@ -173,14 +175,14 @@ function renderRoom(p){
     const sw=Math.max(w,high*16/9),sh=sw*9/16;
     const view=framing();
     centre=at===0?[view.left+view.sw*.5983,view.top+view.sh*.5077,view.sh*.096]:
-      [w*.69-sw*.408,high*.5-sh*.045,sh*.345];
+      at===4?[w*.69-sw*.06,high*.5-sh*.016,sh*.55]:[w*.69-sw*.408,high*.5-sh*.045,sh*.345];
   }
   const showPins=p<.2&&ready;
   if(pins.hidden===showPins)pins.hidden=!showPins;
   if(showPins)pins.style.opacity=String(1-smooth(.02,.2,p));
   const alpha=1-smooth(.022,live?.12:.35,aligned);
   const edge=centre&&narrow.matches&&at===0?centre[2]*.5:0;
-  const show=!!(ready&&centre&&(at===0||at===2)&&alpha>.02&&centre[0]>edge&&centre[0]<w-edge);
+  const show=!!(ready&&centre&&(at===0||at===3||at===4)&&alpha>.02&&centre[0]>edge&&centre[0]<w-edge);
   if(mini.hidden===show)mini.hidden=!show;
   if(show){
     const [x,y,d]=centre;
@@ -193,43 +195,49 @@ function renderRoom(p){
 }
 function resize(){
   w=study.clientWidth;h=study.clientHeight;
-  tops=sectionsOnPage.map(s=>s.getBoundingClientRect().top+scrollY);
+  const y=scrollY;
+  tops=sectionsOnPage.map(s=>s.getBoundingClientRect().top+y);
+  roomTops=tops.slice(6,18);
+  route.resize(w,h,tops);
   effects?.resize(w,h,tops);
-  roomTops=tops.slice(3,10);
   path.setAttribute('d',narrow.matches?'M40 291 L160 219 L280 150 L220 75 L350 0':widePath);
-  if(!usingWebGL)placeFallback();requestDraw();
+  if(!usingWebGL)placeFallback();
+  requestDraw();
 }
-// Normal document scrolling drives navigation. Only the visible office camera
-// follows scroll progress. No wheel interception or timed position correction.
-function before(positions,y){
-  let i=positions.length-1;
-  while(i>0&&positions[i]>y)i--;
-  return i;
-}
-function draw(){
+// The page owns the scroll position. A single damped playhead moves the
+// scenery, captions and camera within the sticky viewport in either direction.
+let position=null,previousTime,rest=1;
+function draw(now){
   raf=0;
-  if(!tops)return;
-  const y=scrollY,rel=y-roomTops[0],end=tops[10]-y;
-  const id=sectionsOnPage[before(tops,y+h*.42)].id;
+  if(!tops||!effects)return;
+  const y=Math.max(0,scrollY);
+  const dt=Math.min(.09,Math.max(.001,(now-previousTime)/1000||1/60));
+  previousTime=now;
+  if(position===null||reduce.matches||y>=tops[18]||Math.abs(y-position)<.45)position=y;
+  else{
+    position+=(y-position)*(1-Math.exp(-dt*(narrow.matches?20:12)));
+    requestDraw();
+  }
+  // At rest finish the dissolve to one view, even if the wheel stops
+  // between chapters. Never move the document to make this happen.
+  const resting=scrolling?0:1;
+  if(position<tops[6]||position>tops[18]||reduce.matches||Math.abs(resting-rest)<.002)rest=resting;
+  else{
+    rest+=(resting-rest)*(1-Math.exp(-dt*(scrolling?23:18)));
+    requestDraw();
+  }
+  const {id,camera}=route.draw(position,y,rest);
   if(lastId!==id){
     lastId=id;
     for(const a of links){
-      const active=a.hash==='#'+id||(id==='projects'&&a.hash==='#work');
+      const active=a.hash==='#'+id;
       if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
     }
     root.dataset.page=id;
   }
-  header.classList.toggle('scrolled',y>h*.08);
-  effects?.draw(y);
-  const inStudio=rel>-h&&end>0;
-  bar.classList.toggle('show',rel>-.24*h&&end>.86*h);
-  if(rel>-2.1*h&&end>-h&&(!roomFrame||narrow.matches||reduce.matches))photo(0);
-  if(inStudio){
-    const k=before(roomTops,y);
-    const z=k===6?0:clamp((y-roomTops[k])/(roomTops[k+1]-roomTops[k]));
-    const p=k+(reduce.matches?Math.round(z):(.2*z+.8*smooth(0,1,z)));
-    renderRoom(p);
-  }else if(!orbit.open)planets?.show(y<h?earth:null);
+  if(!usingWebGL&&position>tops[4]&&position<tops[6])photo(0);
+  if(camera!==null)renderRoom(camera);
+  else if(!orbit.open)planets?.show(position<tops[3]?earth:null);
 }
 function requestDraw(){if(!raf)raf=requestAnimationFrame(draw)}
 // The last generated globe frame travels with the page during a scroll.
@@ -239,7 +247,7 @@ addEventListener('scroll',()=>{
   clearTimeout(scrollEnd);
   scrollEnd=setTimeout(()=>{
     scrolling=false;planets?.scrolling(false);
-    if(!usingWebGL&&topFrame)requestDraw();
+    requestDraw();
   },115);
   requestDraw();
 },{passive:true});
@@ -252,7 +260,7 @@ addEventListener('load',warmup,{once:true});
 narrow.addEventListener('change',warmup);
 reduce.addEventListener('change',()=>{requestDraw();warmup()});
 const dimensions=new ResizeObserver(resize);
-for(const node of [study,...sectionsOnPage])dimensions.observe(node);
+for(const node of [study,$('#journey'),$('#about'),$('#socials')])dimensions.observe(node);
 applyTheme();resize();
 document.fonts.ready.then(resize);
 
@@ -313,7 +321,7 @@ const titles={paper:'Research',jobs:'Experience',stack:'Skills',work:'Selected p
 const ink=$('#paperInk');
 function paperText(text){
   typeInRoom(text);
-  ink.style.display=usingWebGL||!text?'none':'block';
+  ink.style.display=usingWebGL||!text||lastId!=='contact'?'none':'block';
   const span=Math.max(w,h*16/9),height=span*9/16;
   ink.style.width=span*.282+'px';ink.style.height=height*.213+'px';
   ink.style.left=(w*.69-span*.138)+'px';ink.style.top=(h*.5-height*.395)+'px';
@@ -326,8 +334,14 @@ let shot=0,toastTimer=0,typedTimer=0;
 const letter='<form id="letterForm"><div><strong>To &nbsp; '+email+'</strong><p>Write a note here, then review and send it in your email app.</p></div><label>Your name<input name="sender" autocomplete="name" maxlength="80" required placeholder="Name"></label><label>Subject<input name="subject" required maxlength="100" placeholder="Role, company or research idea"></label><label>Message<textarea name="body" rows="5" required maxlength="850" placeholder="Hi Omer,"></textarea></label><div class="actions"><button class="pill solid" type="submit">Open email app</button><button type="button" class="textlink" id="copyDraft">Copy draft</button></div><div id="feedback" role="status"></div></form>';
 let draft={};
 function openPanel(name,index=0){
-  $('#drawerTitle').textContent=titles[name];
-  if(name==='work'){
+  if(orbit.open)orbit.close();
+  $('#drawerTitle').textContent=titles[name]||'Meet over tea';
+  if(name==='meeting'){
+    route.meeting(details,when=>{
+      draft={...draft,subject:'Meeting request',body:'Hi Omer,\n\nWould you be available '+when+'?\n\n'};
+      openPanel('letter');
+    });
+  }else if(name==='work'){
     shot=0;
     details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+(projects.findIndex(p=>p[0]===title)<3?'<button class="trySmall" data-lab="'+projects.findIndex(p=>p[0]===title)+'">Try the interactive demo ↗</button>':'')+(extra||'')+'</details>').join('');
   }else if(name==='letter'){
@@ -354,7 +368,7 @@ function openPanel(name,index=0){
   }else if(name==='paper'||name==='stack'||name==='jobs'){
     effects.reader(name,index,sections[name]);
   }else details.innerHTML=sections[name].map(([sub,title,txt])=>'<section><small>'+sub+'</small><h3>'+title+'</h3><p>'+txt+'</p></section>').join('');
-  drawer.classList.toggle('letter',name==='letter');drawer.dataset.kind=name;
+  drawer.classList.toggle('letter',name==='letter'&&lastId==='contact');drawer.dataset.kind=name;
   if(!drawer.open)drawer.showModal();drawer.scrollTop=0;if(name==='letter')paperText(draft.body||'');
 }
 for(const el of $$('[data-open]'))el.addEventListener('click',()=>openPanel(el.dataset.open,Number(el.dataset.case||0)));
@@ -403,6 +417,7 @@ $('.copy').onclick=async()=>{
   const msg=$('#status');msg.textContent=await copyText(email)?'Email address copied':'Select the address to copy it';
   msg.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>msg.classList.remove('show'),2400)
 };
+$('#schedule').onclick=()=>openPanel('meeting');
 effects=window.startJourney({$, $$, clamp,smooth,reduce,narrow,planets,requestDraw,openPanel,sectionsOnPage,framing,
   pan(x){pano=clamp(x);placeFallback();requestDraw();return pano}});
 resize();
