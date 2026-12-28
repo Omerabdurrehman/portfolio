@@ -19,7 +19,7 @@
   <script>
     try{if(localStorage.getItem('omer-theme')==='light')document.documentElement.dataset.theme='light'}catch{}
   </script>
-  <script defer src="planet.js?v=7"></script>
+  <script defer src="planet.js?v=8"></script>
   <script>
     const preload=document.createElement('link');
     preload.rel='preload';preload.as='image';preload.fetchPriority='high';
@@ -27,30 +27,36 @@
     document.head.append(preload);
   </script>
   <link rel="preload" href="assets/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="experience.css?v=7">
-  <script src="lab.js?v=7" defer></script>
-  <script src="motion.js?v=7" defer></script>
-  <link rel="stylesheet" href="journey.css?v=7">
-  <script src="flight.js?v=7" defer></script>
-  <script src="script.js?v=7" defer></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="experience.css?v=8">
+  <script src="lab.js?v=8" defer></script>
+  <script src="motion.js?v=8" defer></script>
+  <link rel="stylesheet" href="journey.css?v=8">
+  <script src="flight.js?v=8" defer></script>
+  <script src="script.js?v=8" defer></script>
+  <link rel="stylesheet" href="spotlight.css?v=8">
+  <script src="spotlight.js?v=8" defer></script>
 </head>
 <body>
 
   <a class="skip" href="#studio">Skip to the room</a>
   <header>
-    <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
+    <div class="homeTools">
+      <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
+      <button class="consoleKey" data-view="terminal" aria-label="Open command terminal" aria-keyshortcuts="Control+k Meta+k" title="Open terminal (Ctrl + K)"><svg aria-hidden="true" viewBox="0 0 25 22" width="19" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 4 7 7-7 7M12 18h10"/></svg><kbd>Ctrl K</kbd></button>
+      <button data-view="ask" id="askFloat" aria-label="Ask Omer" title="Ask Omer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg></button>
+    </div>
     <nav id="mainNav" aria-label="Portfolio">
       <a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a>
       <a href="#lab-room">AI lab</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#about">About</a>
-      <a class="menu-contact" href="#studio">Room</a><a class="menu-contact" href="#contact">Contact</a>
+      <a class="menu-contact" href="#studio">Room</a><a href="#contact">Contact</a>
     </nav>
     <div class="tools">
       <button id="sound" aria-label="Ambient sound" aria-pressed="false" title="Turn on ambient sound"><i></i><i></i><i></i><i></i><i></i></button>
       <button id="lighting" title="Switch to daylight" aria-label="Switch to daylight" aria-pressed="false">
         <span class="cord" aria-hidden="true"><i></i><b></b><em></em></span><span class="pull">Pull</span>
       </button>
-      <a href="#contact">Let’s talk</a>
+      <button data-view="recruiter" class="rush" aria-label="In a hurry? Open recruiter mode">In a hurry? <span>↗</span></button>
       <button id="menu" aria-label="Open menu" aria-controls="mainNav" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
@@ -88,12 +94,19 @@
         <div class="layer picture" id="town" aria-hidden="true"><div class="street"><i></i></div></div>
         <div class="layer" id="flash" aria-hidden="true"></div>
         <div class="layer" id="intro" data-frame="home">
+          <div class="signal"><button class="signalDemo" data-dest="lab/3" aria-label="Try the handwriting model in the AI lab" title="Draw a digit in the AI lab"><canvas width="710" height="140" id="synapses"></canvas></button>
+            <span class="boot" aria-hidden="true">Initializing network</span><span class="roleline">AI/ML Engineer <i>✦</i> Researcher</span></div>
           <div class="hero">
             <h1 aria-label="Omer Abdur Rehman"><span><i>O</i><i>M</i><i>E</i><i>R</i><i>.</i></span></h1>
             <span id="dragTip">Drag to spin &nbsp; · &nbsp; Tap for orbit</span>
           </div>
-          <div class="nameTag">Omer Abdur Rehman<br>Bahawalpur, Pakistan</div>
-          <div class="specialities">Computer vision<br>Natural language processing<br><strong>AI/ML Engineer</strong></div>
+          <div class="introActions">
+            <p>I build intelligent systems that see, understand and predict.</p>
+            <div><button data-open="work">Explore my work <span>↗</span></button>
+              <button data-view="ask"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg> Ask Omer</button>
+              <a href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" download>Download CV <span>↓</span></a></div>
+          </div>
+          <div class="nameTag"><b>Omer Abdur Rehman</b><br>Bahawalpur, Pakistan</div>
           <div class="quick">
             <button id="playTour" aria-label="Play portfolio tour"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1L11 6L2 11Z"/></svg>Play tour</button>
             <a id="explore" href="#why" aria-label="Scroll to explore">↓</a>
@@ -182,18 +195,18 @@
           </section>
           <section class="screen stop" data-room="lab-room" inert>
             <h2>AI lab</h2>
-            <div class="details"><h3>Run an experiment</h3><p>Switch news sentiment on and off, match an object detection to a label, or test a headline of your own.</p></div>
+            <div class="details"><h3>Run an experiment</h3><p>Draw a digit, speak a number or detect objects in a photo. Test a headline or see how news changes a forecast.</p></div>
             <div class="stopActions"><button data-lab="0" class="pill solid">Open AI lab</button></div>
           </section>
           <section class="screen stop" data-room="research" inert>
             <h2>Research</h2>
-            <div class="details"><h3>IEEE ICES&amp;T 2026</h3><p>I presented Smart Stock Predictor at IEEE ICES&amp;T. A follow-up study asked how much of the change in error came from the prediction target.</p></div>
-            <div class="stopActions"><button class="pill solid" data-open="paper">Read the notebook</button></div>
+            <div class="details"><h3>IEEE ICES&amp;T 2026</h3><p>On 60 Apple trading days, my hybrid model reduced RMSE by 23.7% against a technical-only Random Forest. Explore both tickers and the follow-up study.</p></div>
+            <div class="stopActions"><button class="textlink" data-open="paper">Notebook ↗</button><button class="pill solid" data-view="study">Explore results</button></div>
           </section>
           <section class="screen stop" data-room="experience" inert>
             <h2>Experience</h2>
             <div class="details"><h3>Three AI/ML internships</h3><p>I worked with PITB, ARCH Technologies and Datheon on data preparation, computer vision and model evaluation.</p></div>
-            <div class="stopActions"><button class="pill solid" data-open="jobs">View timeline</button></div>
+            <div class="stopActions"><button class="textlink" data-view="cards">Achievements ↗</button><button class="pill solid" data-open="jobs">View timeline</button></div>
           </section>
           <section class="screen stop" data-room="skills" inert>
             <h2>Skills</h2>
@@ -210,8 +223,8 @@
           </section>
           <section class="screen stop" data-room="resources" inert>
             <h2>Resources</h2>
-            <div class="details"><h3>Code and experiments</h3><p>Explore my earlier Market Pulse project on GitHub or try a language classifier in your browser.</p></div>
-            <div class="stopActions"><button class="textlink" data-lab="2">Try a headline ↗</button><a class="pill solid" href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">View source ↗</a></div>
+            <div class="details"><h3>Code and experiments</h3><p>Explore my earlier Market Pulse project on GitHub or browse my public contribution history.</p></div>
+            <div class="stopActions"><button class="textlink" data-view="github">GitHub activity ↗</button><a class="pill solid" href="https://github.com/Omerabdurrehman/Market-Pulse-ML-Powered-Stock-Prediction-and-Financial-News-Analysis" target="_blank" rel="noopener">View source ↗</a></div>
           </section>
           <section class="screen stop" data-room="meet" inert>
             <h2>Meet</h2>
@@ -246,7 +259,7 @@
       <nav aria-label="Quick links">
         <a class="pill" href="#about">About</a><a class="pill" href="#cv">CV</a><button class="pill" data-open="work">Projects</button>
         <button class="pill" data-open="paper">Research</button><button class="pill" data-lab="0">AI lab</button>
-        <a class="pill" href="#studio">Room</a><button data-open="letter" class="pill solid">Contact me</button>
+        <button class="pill" data-view="recruiter">Recruiter mode</button><a class="pill" href="#studio">Room</a><button data-open="letter" class="pill solid">Contact me</button>
       </nav>
     </section>
     <section class="outro" id="socials">
@@ -327,8 +340,12 @@
   </dialog>
   <dialog id="lab" aria-label="Interactive AI lab">
     <div class="labTop"><strong>AI lab<span>.</span></strong><button id="labClose" aria-label="Close AI lab">×</button></div>
-    <nav class="labTabs" aria-label="Demos"><button>Forecasting</button><button>Vision</button><button>Language</button></nav>
+    <nav class="labTabs" aria-label="Demos"><button>Forecast</button><button>Vision</button><button>Text</button><button>Draw</button><button>Voice</button></nav>
     <div id="experiment"></div>
+  </dialog>
+  <dialog id="hub" aria-labelledby="hubName">
+    <div class="hubTop"><button id="hubHome" aria-label="Recruiter mode">O<span>.</span></button><h2 id="hubName"></h2><button id="hubClose" aria-label="Close panel">×</button></div>
+    <div id="hubBody"></div>
   </dialog>
   <dialog id="drawer" aria-labelledby="drawerTitle">
     <div class="panelbar"><h2 id="drawerTitle"></h2><button aria-label="Close" id="close" autofocus>×</button></div>

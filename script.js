@@ -15,7 +15,7 @@ const fallbackPins={lamp:[25.13,41.14],kite:[65.13,25.48],cv:[54.83,43.1],projec
 const stops=$$('#office .screen'),sectionsOnPage=[...$$('.cue'),$('#talk'),$('#socials'),$('#about')];
 const route=window.startFlight({$,$$,clamp,smooth,reduce,stops,sectionsOnPage,narrow,requestDraw});
 let w,h,tops,viewer=null,booted=false,raf=0,light=root.dataset.theme==='light';
-let lastId='',usingWebGL=false,planets,effects;
+let lastId='',usingWebGL=false,planets,effects,dialogOpen=false;
 try{planets=window.createPlanets()}catch{ $('#homeStage').classList.add('no-earth') }
 $('#lens').append(pins);
 function applyTheme(){
@@ -97,7 +97,7 @@ function loadRoom(){
   booted=true;
   if(!window.Worker||!window.WebGL2RenderingContext||!room.transferControlToOffscreen)return;
   try{
-    viewer=new Worker(new URL('viewer.js?v=7',document.baseURI),{type:'module'});
+    viewer=new Worker(new URL('viewer.js?v=8',document.baseURI),{type:'module'});
     viewer.onerror=fallback;
     viewer.onmessage=({data})=>{
       if(data.kind==='fallback'){fallback();return}
@@ -195,7 +195,7 @@ function renderRoom(p){
     mini.style.opacity=alpha;
   }
   effects.desk(p,live,showPins,ready);
-  if(!orbit.open)planets?.show(show?orb:null);
+  if(!orbit.open)planets?.show(!dialogOpen&&show?orb:null);
 }
 function resize(){
   w=study.clientWidth;h=study.clientHeight;
@@ -229,7 +229,7 @@ function draw(){
   if(camera!==null)renderRoom(camera);
   else{
     queued=null;
-    if(!orbit.open)planets?.show(y<tops[3]?earth:null);
+    if(!orbit.open)planets?.show(!dialogOpen&&y<tops[3]?earth:null);
   }
 }
 function requestDraw(){if(!raf)raf=requestAnimationFrame(draw)}
@@ -341,7 +341,10 @@ function openPanel(name,index=0){
     });
   }else if(name==='work'){
     shot=0;
-    details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+(projects.findIndex(p=>p[0]===title)<3?'<button class="trySmall" data-lab="'+projects.findIndex(p=>p[0]===title)+'">Try the interactive demo ↗</button>':'')+(extra||'')+'</details>').join('');
+    const projectButtons=n=>n<3?'<button class="trySmall" data-lab="'+n+'">Try a related demo ↗</button>':'';
+    const links=n=>'<div class="projectLinks">'+projectButtons(n)+(n===0?'<button class="trySmall" data-view="study">Study results ↗</button>':'')+'</div><div class="diagram" data-flow="'+n+'"></div>';
+    details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+links(projects.findIndex(p=>p[0]===title))+(extra||'')+'</details>').join('');
+    window.mountFlows?.(details);
   }else if(name==='letter'){
     details.innerHTML=letter;
     const form=$('#letterForm');
@@ -365,6 +368,11 @@ function openPanel(name,index=0){
     });
   }else if(name==='paper'||name==='stack'||name==='jobs'){
     effects.reader(name,index,sections[name]);
+    if(name==='paper'||name==='jobs'){
+      const more=document.createElement('button');
+      more.className='trySmall';more.dataset.view=name==='paper'?'study':'cards';
+      more.textContent=name==='paper'?'Compare the results ↗':'Browse achievements ↗';details.append(more);
+    }
   }else details.innerHTML=sections[name].map(([sub,title,txt])=>'<section><small>'+sub+'</small><h3>'+title+'</h3><p>'+txt+'</p></section>').join('');
   drawer.classList.toggle('letter',name==='letter'&&lastId==='contact');drawer.dataset.kind=name;
   if(!drawer.open)drawer.showModal();drawer.scrollTop=0;if(name==='letter')paperText(draft.body||'');
@@ -418,5 +426,17 @@ $('.copy').onclick=async()=>{
 $('#schedule').onclick=()=>openPanel('meeting');
 effects=window.startJourney({$, $$, clamp,smooth,reduce,narrow,planets,requestDraw,openPanel,sectionsOnPage,framing,
   pan(x){pano=clamp(x);placeFallback();requestDraw();return pano}});
+// Keep the globe worker idle behind a demo or reading panel.
+const overlays=[drawer,$('#lab'),$('#hub')];
+const watchPanels=new MutationObserver(()=>{
+  dialogOpen=overlays.some(el=>el.open);
+  if(dialogOpen&&!orbit.open)planets?.show(null);
+  else requestDraw();
+});
+for(const dialog of overlays)watchPanels.observe(dialog,{attributes:true,attributeFilter:['open']});
+window.omerPortfolio={openPanel,projects,sections,email,copyText,lab(i){
+  if(orbit.open)orbit.close();if(drawer.open)drawer.close();
+  window.openLab(i,n=>openPanel('work',n));
+},stopTour(){if(!$('#tour').hidden)$('[data-tour=stop]').click()}};
 resize();
 })();

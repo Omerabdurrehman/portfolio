@@ -1,25 +1,37 @@
 'use strict';
-// All three teaching demos run locally and require no API keys or uploads.
+// Small experiments run in-page. Load the larger models only on request.
 (() => {
 const lab=document.getElementById('lab'),sheet=document.getElementById('experiment');
 const $=s=>sheet.querySelector(s),all=s=>Array.from(sheet.querySelectorAll(s));
 const tabs=Array.from(lab.querySelectorAll('.labTabs button'));
 const less=matchMedia('(prefers-reduced-motion: reduce)');
-let clean=()=>{},related;
+let clean=()=>{},related,session=0;
 function activate(i){
   clean();clean=()=>{};
   tabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
-  [forecast,vision,language][i]();
+  const current=++session;
+  if(i===1||i>=3){
+    sheet.innerHTML='<p role="status">Opening experiment…</p>';
+    import('./perception.js?v=8').then(module=>{
+      if(current!==session||!lab.open)return;
+      clean=module.experiment(i,sheet,vision,fn=>{clean=fn});
+    }).catch(()=>{
+      if(current!==session)return;
+      sheet.innerHTML='<p role="status">Could not open the experiment. Choose the tab again to retry.</p>';
+    });
+  }else [forecast,vision,language][i]();
   sheet.classList.remove('enter');void sheet.offsetHeight;sheet.classList.add('enter');
   lab.scrollTop=0;
+  if(i===1||i>=3)return;
   const source=document.createElement('button');source.className='related';
   source.textContent=['See Smart Stock Predictor','See Waste Detection','See my NLP projects'][i]+' ↗';
   source.onclick=()=>{lab.close();related(i)};
   sheet.append(source);
+  if(i===0)sheet.insertAdjacentHTML('beforeend','<button class="related studyLink" data-view="study">See real study results ↗</button>');
 }
 tabs.forEach((btn,i)=>btn.onclick=()=>activate(i));
 document.getElementById('labClose').onclick=()=>lab.close();
-lab.addEventListener('close',()=>{clean();clean=()=>{}});
+lab.addEventListener('close',()=>{if(lab.open)return;session++;clean();clean=()=>{};});
 lab.addEventListener('click',e=>{
   if(e.target!==lab)return;
   const box=lab.getBoundingClientRect();
@@ -199,7 +211,11 @@ const corpus=[
 ['company announces annual meeting','quarterly report scheduled for monday','board meeting next week','prices remain stable with flat sales','company reports unchanged earnings','shares trade sideways','the market opens for trading','company releases annual results','sales in line with expectations','company plans to publish revenue figures','analysts expect steady performance','company hosts investor meeting','the board reviews quarterly sales','firm publishes report on market conditions','business update released today'],
 ['profits fall as earnings miss expectations','weak demand hits quarterly revenue','shares drop after profit warning','sales decline as losses grow','stock falls to record low','company cuts jobs after weak earnings','lower revenue and rising costs hurt margins','shares plunge after disappointing results','demand slows as losses increase','company cuts guidance after falling sales','loss widens as revenue drops','bad news poor outlook negative growth','layoffs trigger concerns market crash','profit drops below expectations shares slide','failed launch hurts confidence']
 ];
-const words=s=>s.toLowerCase().match(/[a-z]+/g)||[];
+// Include everyday sentences alongside the finance examples.
+corpus[0].push('i love this it works perfectly','great work wonderful experience','absolutely amazing excellent product','i am happy excited and grateful','i really enjoyed this helpful service','good quality fantastic result','i like it and it makes me smile','beautiful design and easy to use','brilliant very nice impressive','best day ever everything went well','the team did a great job','this is a success i feel delighted','awesome smooth fast and reliable','superb i am very satisfied','positive surprise i am thrilled');
+corpus[1].push('i went to the shop today','it is a regular day','the meeting is at noon','the package arrived on monday','i read the news today','the team released an update','the weather is cloudy','it is okay and average','this is a short message','the train arrives at five','the event is tomorrow','the company has an office','the product comes in two sizes','i have a question about this','this item is on the table');
+corpus[2].push('i hate this it never works','terrible work awful experience','absolutely horrible poor product','i am sad frustrated and angry','i really disliked this useless service','bad quality disappointing result','i dislike it and it makes me unhappy','ugly design and hard to use','broken very annoying disappointing','worst day ever everything went wrong','the team did a bad job','this is a failure i feel disappointed','slow lagging buggy and unreliable','dreadful i am very dissatisfied','negative surprise i am upset');
+const words=s=>s.toLowerCase().replace(/n['’]t\b/g,' not').match(/[a-z]+/g)||[];
 function train(){
   const seen=new Set();
   const models=corpus.map(samples=>{
@@ -209,9 +225,16 @@ function train(){
   });
   return sequence=>{
     const scores=[0,0,0];
+    let negate=0;
     const colors=sequence.map(word=>{
+      if(['not','never','no','hardly'].includes(word)){negate=3;return -1}
+      if(['but','and','yet'].includes(word))negate=0;
+      const flip=negate-->0;
       if(!seen.has(word))return -1;
       const likelihood=models.map(({counts,total})=>Math.log(((counts.get(word)||0)+1)/(total+seen.size)));
+      if(flip&&Math.abs(likelihood[0]-likelihood[2])>.5){
+        [likelihood[0],likelihood[2]]=[likelihood[2],likelihood[0]];negate=0;
+      }
       likelihood.forEach((v,i)=>scores[i]+=v);
       return Math.max(...likelihood)-Math.min(...likelihood)>.5?likelihood.indexOf(Math.max(...likelihood)):-1;
     });
@@ -222,16 +245,16 @@ function train(){
 function language(){
   const classify=train(),labels=['Positive','Neutral','Negative'];
   const samples=['Strong sales lift profits above expectations','Company announces annual meeting on Monday','Shares drop as weak demand hurts sales'];
-  sheet.innerHTML=`<h2>Read the headline.</h2>
-    <p>Try your own English headline. Coloured words show which class each term favours.</p>
-    <label class="headline">Headline<input type="text" maxlength="156" autocomplete="off" spellcheck="false" placeholder="Enter a short headline"></label>
+  sheet.innerHTML=`<h2>Read the sentiment.</h2>
+    <p>Type a short English sentence or headline. The colours show which words influence the result.</p>
+    <label class="headline">Your text<input type="text" maxlength="156" autocomplete="off" spellcheck="false" placeholder="Enter a sentence or headline"></label>
     <div class="chips samples">${['Growth','Meeting','Losses'].map(s=>'<button>'+s+'</button>').join('')}</div>
     <div class="labVisual tone">
       <div class="tokens"></div>
       <div class="reading" aria-live="polite"></div>
       ${labels.map((v,i)=>'<div class="score t'+i+'"><span>'+v+'</span><i><b></b></i><strong></strong></div>').join('')}
     </div>
-    <p class="fine">A small Naive Bayes model trained on 45 sample headlines in your browser. Scores depend on vocabulary and can miss context or negation. My research uses FinBERT and VADER.</p>`;
+    <p class="fine">A Naive Bayes model learns from 90 examples in this browser. A short rule handles negation. The model can miss nuance, mixed feelings and sarcasm. My research uses FinBERT and VADER.</p>`;
   const inp=$('input'),tokens=$('.tokens'),reading=$('.reading'),opts=all('.samples button');
   function inspect(){
     const seq=words(inp.value),{scores,colors}=classify(seq),has=colors.some(x=>x>=0);
@@ -242,7 +265,7 @@ function language(){
       term.style.animationDelay=Math.min(10,i)*20+'ms';
     });
     const best=scores.indexOf(Math.max(...scores));
-    reading.textContent=has?labels[best]+' sentiment':seq.length?'No distinctive words recognised':'Type a headline above';
+    reading.textContent=has?labels[best]+' sentiment':seq.length?'No distinctive words recognised':'Type a sentence above';
     all('.score').forEach((row,i)=>{
       const v=(scores[i]*100).toFixed(1)+'%';
       row.querySelector('b').style.width=has?v:'0%';
