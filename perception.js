@@ -42,7 +42,7 @@ export function predict(net,input){
  const high=Math.max(...input),values=Array.from(input,x=>Math.exp(x-high)),total=values.reduce((a,b)=>a+b);
  return values.map((n,digit)=>({digit,value:n/total})).sort((a,b)=>b.value-a.value);
 }
-function drawing(sheet){
+export function drawing(sheet,onResult){
  sheet.innerHTML=`<h2>Draw a digit.</h2><p>Write a single number from 0 to 9 in the square. Lift your finger or mouse to see the network’s top three guesses.</p>
  <div class="labVisual digitArea"><div class="inkPad"><canvas width="300" height="300" aria-label="Draw one handwritten digit"></canvas><span>Draw here</span></div>
  <div class="guesses" aria-live="polite"><small>NETWORK OUTPUT</small><div class="guessNum">–</div><div class="ranks"></div></div></div>
@@ -55,7 +55,7 @@ function drawing(sheet){
  let net,writing=false,current=0,alive=true,loading=false;
  ctx.lineWidth=29;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='white';
  function clear(){
-   ctx.clearRect(0,0,300,300);hint.hidden=false;result.textContent='–';rank.textContent='';writing=false;
+   ctx.clearRect(0,0,300,300);hint.hidden=false;result.textContent='–';rank.textContent='';writing=false;onResult?.(null);
  }
  function features(){
    const raw=ctx.getImageData(0,0,300,300).data;
@@ -84,14 +84,16 @@ function drawing(sheet){
      loading=false;
      if(alive&&net&&hint.hidden&&!writing)read();return;
    }
-   const guesses=predict(net,input);
+   const begin=performance.now(),guesses=predict(net,input);
+   const elapsed=performance.now()-begin;
+   onResult?.({guesses,input,elapsed});
    result.textContent=guesses[0].digit;
    rank.innerHTML=guesses.slice(0,3).map(({digit,value})=>`<div><b>${digit}</b><i><em style="width:${(value*100).toFixed(2)}%"></em></i><span>${(value*100).toFixed(1)}%</span></div>`).join('');
  }
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*300/r.height]}
  canvas.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0)return;
-   canvas.setPointerCapture(e.pointerId);writing=true;hint.hidden=true;ctx.beginPath();ctx.moveTo(...point(e));
+   canvas.setPointerCapture(e.pointerId);onResult?.(null);writing=true;hint.hidden=true;ctx.beginPath();ctx.moveTo(...point(e));
  };
  canvas.onpointermove=e=>{if(writing&&e.isPrimary){ctx.lineTo(...point(e));ctx.stroke()}};
  canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{
@@ -212,7 +214,11 @@ function voice(sheet){
  return ()=>{active=false;document.removeEventListener('visibilitychange',pause);stop()};
 }
 export function experiment(i,sheet,box,replace){
- if(i===3)return drawing(sheet);
+ if(i===3){
+   const stop=drawing(sheet);
+   sheet.insertAdjacentHTML('beforeend','<button class="related" data-view="challenge">Challenge the network ↗</button>');
+   return stop;
+ }
  if(i===4)return voice(sheet);
  const dispose=detect(sheet,()=>{
    dispose();box();replace(noop);

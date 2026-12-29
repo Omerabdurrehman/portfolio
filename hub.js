@@ -16,15 +16,16 @@ function recruiter({body,app}){
    <div>${label('AI/ML engineer  ·  Researcher')}<h3>Omer Abdur Rehman</h3>
    <p>Bahawalpur, Pakistan · Open to remote roles and research collaborations</p></div></div>
    <div class="actions8">${pdf}${btn('letter','Contact me ↗')}<a class="action" href="https://www.linkedin.com/in/omerabdurrehman" target="_blank" rel="noopener">LinkedIn ↗</a>${btn('ask','✦ Ask Omer')}</div>
-   <div class="sectionHead"><h4>Selected work</h4>${btn('lab/3','Try the AI lab ↗','bare')}</div>
-   <div class="caseList">${samples.map(([name,stat,tech],i)=>`<button class="caseRow" data-dest="work/${i}"><span>0${i+1}</span><span><strong>${name}</strong><small>${stat}</small></span><small>${tech}</small><b>↗</b></button>`).join('')}</div>
+   <div class="hiring10"><button data-view="role">Match a job ↗</button><button data-view="why">Why hire me?</button><button data-view="resumes">CV options ↓</button><button data-view="compare">Compare</button></div>
+   <div class="sectionHead"><h4>Selected work</h4>${btn('lab/3','AI lab ↗','bare')}</div>
+   <div class="caseList">${samples.map(([name,stat,tech],i)=>`<button class="caseRow" data-case-study="${i}"><span>0${i+1}</span><span><strong>${name}</strong><small>${stat}</small></span><small>${tech}</small><b>↗</b></button>`).join('')}</div>
    <div class="twoCol"><div><div class="sectionHead"><h4>AI/ML internships</h4>${btn('jobs','All roles ↗','bare')}</div>
    ${app.sections.jobs.slice(0,3).map(([time,title])=>`<div class="miniRow"><span>${title.split(' · ')[1].replace('Punjab Information Technology Board','PITB')}</span><small>${time}</small></div>`).join('')}</div>
    <div><div class="sectionHead"><h4>Education &amp; tools</h4></div>
    <p>BSc Computer Systems Engineering, The Islamia University of Bahawalpur, 2026</p><p>Python, SQL, scikit-learn, TensorFlow, Git and FastAPI</p></div></div>
    <div class="moreLinks">${btn('study','IEEE results ↗','bare')}${btn('cards','Achievements ↗','bare')}${btn('github','GitHub activity ↗','bare')}${btn('terminal','Terminal ↗','bare')}</div>
    <div class="miniRow shareRow"> <a href="mailto:${app.email}">${app.email}</a><button class="action" id="briefCopy">Copy profile link</button></div>
-   <output id="linkState" aria-live="polite"></output></article>`;
+   <button class="action bare" data-view="share">Share by QR code ↗</button><output id="linkState" aria-live="polite"></output></article>`;
  window.portfolioUI.recruiterRows(body);
  const url=new URL(location.href);url.search='?view=recruiter';url.hash='';
  body.querySelector('#briefCopy').onclick=async()=>{
@@ -311,7 +312,7 @@ function github({body,reduce}){
  })();
  return ()=>ctrl.abort();
 }
-const paths=[
+export const paths=[
  [['Price data','I compute 13 technical features from price history.'],['News','I combine VADER and FinBERT scores with the technical features.'],['Forest','A Random Forest estimates the next adjusted close. I retrain using earlier days at each step.'],['FastAPI','The service sends the model output to the dashboard.']],
  [['Images','Labelled objects define the target boxes and classes.'],['YOLOv8','Training on a Colab GPU fits a detector to different categories of waste.'],['Boxes','The model estimates a class and bounding box for each detection.'],['Evaluate','I compare boxes to labels and check errors by class and overlap threshold.']],
  [['Notes','The workflow starts with the project notes you supply.'],['Extract','Ollama identifies the tools, facts and measured results.'],['Draft','The local model produces README files, portfolio entries or LinkedIn posts.'],['Review','The final step checks the drafts against the original notes.']],

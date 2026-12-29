@@ -26,6 +26,7 @@ function applyTheme(){
   rememberTheme();requestDraw();
 }
 lamp.onclick=e=>{
+  root.dataset.dayMode='manual';
   const toggle=()=>{light=!light;applyTheme();effects?.theme(light)};
   if(!reduce.matches&&document.startViewTransition&&e.isTrusted){
     const loc=e.currentTarget.getBoundingClientRect(),x=loc.x+loc.width*.5,y=loc.y+loc.height*.5;
@@ -35,7 +36,7 @@ lamp.onclick=e=>{
   }else toggle();
 };
 function rememberTheme(){
-  try{localStorage.setItem('omer-theme',root.dataset.theme)}catch{}
+  if(root.dataset.dayMode!=='auto')try{localStorage.setItem('omer-theme',root.dataset.theme)}catch{}
 };
 function toggleMenu(on){
   if(main.classList.contains('open')===on)return;
@@ -128,7 +129,7 @@ function paintRoom(p){
   const a=lastRequest;
   if(a&&a.p===p&&a.w===w&&a.h===h&&a.light===light&&a.revision===revision&&
     Math.abs(x-a.x)<.002&&Math.abs(y-a.y)<.002){queued=null;return}
-  const pose={kind:'paint',p,x,y,light,w,h,dpr:devicePixelRatio,revision};
+  const pose={kind:'paint',p,x,y,light,w,h,dpr:root.dataset.power==='lite'?Math.min(devicePixelRatio,.78):devicePixelRatio,revision};
   // A busy renderer gets the latest target as soon as it releases a frame.
   // Never let an old trail of wheel events accumulate in the worker.
   if(waiting)queued=pose;
@@ -344,7 +345,7 @@ function openPanel(name,index=0){
   }else if(name==='work'){
     shot=0;
     const projectButtons=n=>n<3?'<button class="trySmall" data-lab="'+n+'">Try a related demo ↗</button>':'';
-    const links=n=>'<div class="projectLinks">'+projectButtons(n)+(n===0?'<button class="trySmall" data-view="study">Study results ↗</button>':'')+'</div><div class="diagram" data-flow="'+n+'"></div>';
+    const links=n=>'<div class="projectLinks"><button class="trySmall caseLink" data-case-study="'+n+'">Explore in 3D ↗</button>'+projectButtons(n)+(n===0?'<button class="trySmall" data-view="study">Study results ↗</button>':'')+'</div><div class="diagram" data-flow="'+n+'"></div>';
     details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+links(projects.findIndex(p=>p[0]===title))+(extra||'')+'</details>').join('');
     window.portfolioUI?.projectRows(details,index);
     window.mountFlows?.(details);
@@ -418,9 +419,11 @@ async function copyText(text){
   try{await navigator.clipboard.writeText(text);return true}
   catch{
     let tmp=document.createElement('textarea');tmp.value=text;tmp.style.cssText='position:fixed;opacity:0;left:0;top:0';
-    (drawer.open?drawer:document.body).append(tmp);tmp.select();let ok=false;
+    const focus=document.activeElement;
+    const host=focus?.closest('dialog[open]')||document.querySelector('dialog[open]')||document.body;
+    host.append(tmp);tmp.focus({preventScroll:true});tmp.select();let ok=false;
     try{ok=document.execCommand('copy')}catch{}
-    tmp.remove();return ok;
+    tmp.remove();focus?.focus({preventScroll:true});return ok;
   }
 }
 $('.copy').onclick=async()=>{
@@ -431,14 +434,21 @@ $('#schedule').onclick=()=>openPanel('meeting');
 effects=window.startJourney({$, $$, clamp,smooth,reduce,narrow,planets,requestDraw,openPanel,sectionsOnPage,framing,
   pan(x){pano=clamp(x);placeFallback();requestDraw();return pano}});
 // Keep the globe worker idle behind a demo or reading panel.
-const overlays=[drawer,$('#lab'),$('#hub'),$('#finder')];
+const overlays=[drawer,$('#lab'),$('#hub'),$('#finder'),$('#case10')];
 const watchPanels=new MutationObserver(()=>{
   dialogOpen=overlays.some(el=>el.open);
   if(dialogOpen&&!orbit.open)planets?.show(null);
   else requestDraw();
 });
 for(const dialog of overlays)watchPanels.observe(dialog,{attributes:true,attributeFilter:['open']});
-window.omerPortfolio={openPanel,projects,sections,email,copyText,lab(i){
+window.omerPortfolio={
+  daylight(day,automatic){
+    root.dataset.dayMode=automatic?'auto':'manual';
+    if(automatic)try{localStorage.removeItem('omer-theme')}catch{}
+    if(light!==day){light=day;applyTheme();effects?.theme(light)}else rememberTheme();
+  },
+  budget(low){planets?.quality(low);revision++;requestDraw()},
+  openPanel,projects,sections,email,copyText,lab(i){
   if(orbit.open)orbit.close();if(drawer.open)drawer.close();
   window.openLab(i,n=>openPanel('work',n));
 },stopTour(){if(!$('#tour').hidden)$('[data-tour=stop]').click()}};

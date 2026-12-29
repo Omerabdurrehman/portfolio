@@ -124,13 +124,13 @@ if(typeof document==='undefined'){
       mode=light;
       send({src:new URL('assets/globe-'+(light?'day':'night')+'.jpg',document.baseURI).href});
     }
-    let width,height;
+    let width,height,lite=false;
     function resize(){
       width=home.clientWidth;height=home.clientHeight;
       const r=Math.max(1.39*width,height*1.08),cy=height*(width>height?.055:.145)+r;
       home.style.setProperty('--radius',r+'px');
       home.style.setProperty('--top',(cy-r)+'px');
-      const budget=worker?(navigator.deviceMemory<=4?940000:1550000):720000;
+      const budget=lite?540000:worker?(navigator.deviceMemory<=4?940000:1550000):720000;
       const d=Math.min(devicePixelRatio,1.85,Math.sqrt(budget/(width*height)));
       send({id:'earth',w:Math.round(width*d),h:Math.round(height*d),r:r*d,cy:cy*d,pitch:width<height?-.32:-.39});
     }
@@ -159,7 +159,7 @@ if(typeof document==='undefined'){
       if(Math.abs(target-angle)<.016)angle=target;
       const u=offset();
       const idle=!drag&&now>hold&&Math.abs(velocity)<.1&&Math.abs(target-angle)<.15;
-      if(last.get(visible)!==u&&!waiting&&(!idle||now-drawTime>=30)){
+      if(last.get(visible)!==u&&!waiting&&(!idle||now-drawTime>=(lite?54:30))){
         drawTime=now;
         waiting=true;last.set(visible,u);
         send({id:visible.id,offset:u});
@@ -229,7 +229,7 @@ if(typeof document==='undefined'){
     marker.addEventListener('focus',restMarker);
     document.addEventListener('visibilitychange',wake);less.addEventListener('change',wake);
     wake();
-    return {theme,show,atlas,
+    return {theme,show,atlas,quality(on){if(on!==lite){lite=on;if(width)resize();wake()}},
       scrolling(on){scrolling=on;if(!on)wake()},
       rotating:()=>rotating,spin(on){rotating=on;velocity=0;hold=0;wake()},
       locate(){velocity=0;target=71.68+360*Math.round((angle-71.68)/360);hold=performance.now()+3600;wake()}};

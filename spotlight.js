@@ -32,7 +32,7 @@
  requestAnimationFrame(()=>start.classList.add('wired'));
 
  let seq=0,clean=()=>{};
- const names={saved:'Saved projects',recruiter:'Recruiter mode',ask:'Ask Omer',terminal:'Terminal',study:'Research',cards:'Achievements',github:'GitHub activity',kite:'A secret in the sky',lamp:'After hours'};
+ const names={...window.studio10.names,saved:'Saved projects',recruiter:'Recruiter mode',ask:'Ask Omer',terminal:'Terminal',study:'Research',cards:'Achievements',github:'GitHub activity',kite:'A secret in the sky',lamp:'After hours'};
  const valid=name=>Object.hasOwn(names,name);
  function reset(){seq++;clean();clean=()=>{}}
  function dismiss(){
@@ -42,8 +42,9 @@
  }
  function go(target){
    if(!target)return;
+   if(target==='scan'||target==='gravity'){dismiss();window.studio10.effect(target);return}
    const [name,param]=target.split('/');
-   if(valid(name)){show(name);return}
+   if(valid(name)){if(document.getElementById('case10').open)document.getElementById('case10').close();show(name);return}
    dismiss();
    if(name==='lab')app.lab(+param||0);
    else if(name==='orbit')document.getElementById('spinHint').click();
@@ -55,9 +56,10 @@
    if(!hub.open){dismiss();hub.showModal()}
    title.textContent=names[name];hub.dataset.view=name;
    const ready=window.portfolioUI.skeleton(body,names[name]);
+   window.studio10.enter(hub);
    hub.scrollTop=0;
    try{
-     const ui=await import('./hub.js?v=9');
+     const ui=Object.hasOwn(window.studio10.names,name)?await import('./experiences.js?v=10'):await import('./hub.js?v=10');
      if(seq!==id||!hub.open)return;
      clean=ui.mount(name,{hub,body,go,app,reduce,close})||(()=>{});
      ready();
@@ -107,10 +109,12 @@
    },true);
  }
  window.mountFlows=root=>{
-   import('./hub.js?v=9').then(ui=>ui.diagrams(root,reduce)).catch(()=>{});
+   import('./hub.js?v=10').then(ui=>ui.diagrams(root,reduce)).catch(()=>{});
  };
+ window.studio10.init(go);
  window.portfolioUI.init(go);
  const direct=new URLSearchParams(location.search).get('view');
  if(valid(direct))show(direct);
  else if(direct==='lab')go('lab/3');
+ else if(direct==='scan'||direct==='gravity')go(direct);
 })();

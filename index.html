@@ -17,9 +17,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/o.svg">
   <script>
-    try{if(localStorage.getItem('omer-theme')==='light')document.documentElement.dataset.theme='light'}catch{}
+    (()=>{let saved;try{saved=localStorage.getItem('omer-theme')}catch{}
+      const hour=new Date().getHours(),auto=!['light','dark'].includes(saved);
+      const el=document.documentElement;
+      el.dataset.dayMode=auto?'auto':'manual';
+      el.dataset.theme=(auto?hour>=7&&hour<19:saved==='light')?'light':'dark';
+    })()
   </script>
-  <script defer src="planet.js?v=8"></script>
+  <script defer src="planet.js?v=10"></script>
   <script>
     const preload=document.createElement('link');
     preload.rel='preload';preload.as='image';preload.fetchPriority='high';
@@ -29,15 +34,17 @@
   <link rel="preload" href="assets/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="experience.css?v=8">
-  <script src="lab.js?v=9" defer></script>
+  <script src="lab.js?v=10" defer></script>
   <script src="motion.js?v=8" defer></script>
   <link rel="stylesheet" href="journey.css?v=8">
   <script src="flight.js?v=8" defer></script>
-  <script src="script.js?v=9" defer></script>
+  <script src="script.js?v=10" defer></script>
   <link rel="stylesheet" href="spotlight.css?v=8">
   <link rel="stylesheet" href="interactions.css?v=9">
-  <script src="interactions.js?v=9" defer></script>
-  <script src="spotlight.js?v=9" defer></script>
+  <script src="interactions.js?v=10" defer></script>
+  <link rel="stylesheet" href="studio.css?v=10">
+  <script src="studio.js?v=10" defer></script>
+  <script src="spotlight.js?v=10" defer></script>
 </head>
 <body>
 
@@ -46,13 +53,15 @@
     <div class="homeTools">
       <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
       <button id="findKey" aria-label="Search portfolio" aria-haspopup="dialog" aria-controls="finder" aria-expanded="false" aria-keyshortcuts="/" title="Search portfolio (/)"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9"><circle cx="10" cy="10" r="6.9"/><path d="m15 15 6 6"/></svg></button>
+      <button class="discover10" data-view="discover" aria-label="Explore features" title="Explore features"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="2"/><rect x="2" y="12" width="6" height="6" rx="2"/><rect x="12" y="12" width="6" height="6" rx="2"/><path d="M15 1v8m-4-4h8"/></svg><span>Explore</span></button>
       <button class="consoleKey" data-view="terminal" aria-label="Open command terminal" aria-keyshortcuts="Control+k Meta+k" title="Open terminal (Ctrl + K)"><svg aria-hidden="true" viewBox="0 0 25 22" width="19" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 4 7 7-7 7M12 18h10"/></svg><kbd>Ctrl K</kbd></button>
       <button data-view="ask" id="askFloat" aria-label="Ask Omer" title="Ask Omer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg></button>
     </div>
     <nav id="mainNav" aria-label="Portfolio">
-      <a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a>
+      <button class="navHire" data-view="recruiter">Recruiter</button><a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a>
       <a href="#lab-room">AI lab</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#about">About</a>
       <a class="menu-contact" href="#studio">Room</a><a href="#contact">Contact</a>
+      <button class="mobileItem" data-view="discover">Explore features <span>↗</span></button>
       <button class="mobileItem" data-dest="saved">Saved projects <span data-count>0</span></button>
       <button class="mobileItem" data-dest="terminal">Terminal <span>›_</span></button>
     </nav>
@@ -61,7 +70,12 @@
       <button id="lighting" title="Switch to daylight" aria-label="Switch to daylight" aria-pressed="false">
         <span class="cord" aria-hidden="true"><i></i><b></b><em></em></span><span class="pull">Pull</span>
       </button>
-      <button data-view="recruiter" class="rush" aria-label="In a hurry? Open recruiter mode">In a hurry? <span>↗</span></button>
+      <button class="rush" id="hire10" aria-label="Hire me" aria-expanded="false" aria-controls="hireMenu">Hire me <span>+</span></button>
+      <div id="hireMenu" hidden aria-label="Hiring shortcuts" role="group">
+        <button data-dest="letter">Email ↗</button><button data-dest="meeting">Meet ↗</button>
+        <button data-dest="resumes">CVs ↓</button><button data-dest="recruiter">Profile ↗</button>
+        <button data-dest="role">Job fit ↗</button>
+      </div>
       <button id="menu" aria-label="Open menu" aria-controls="mainNav" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
@@ -99,7 +113,7 @@
         <div class="layer picture" id="town" aria-hidden="true"><div class="street"><i></i></div></div>
         <div class="layer" id="flash" aria-hidden="true"></div>
         <div class="layer" id="intro" data-frame="home">
-          <div class="signal"><button class="signalDemo" data-dest="lab/3" aria-label="Try the handwriting model in the AI lab" title="Draw a digit in the AI lab"><canvas width="710" height="140" id="synapses"></canvas></button>
+          <div class="signal"><button class="signalDemo" data-dest="brain" aria-label="Explore my 3D neural network" title="Explore my 3D neural network"><canvas width="710" height="140" id="synapses"></canvas></button>
             <span class="boot" aria-hidden="true">Initializing network</span><span class="roleline">AI/ML Engineer <i>✦</i> Researcher</span></div>
           <div class="hero">
             <h1 aria-label="Omer Abdur Rehman"><span><i>O</i><i>M</i><i>E</i><i>R</i><i>.</i></span></h1>
@@ -108,7 +122,7 @@
           <div class="introActions">
             <p>I build intelligent systems that see, understand and predict.</p>
             <div><button data-open="work">Explore my work <span>↗</span></button>
-              <button data-view="ask"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg> Ask Omer</button>
+              <button data-view="challenge"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg> Challenge my AI</button>
               <a href="assets/Omer-Abdur-Rehman-CV.pdf?v=2" download>Download CV <span>↓</span></a></div>
           </div>
           <div class="nameTag"><b>Omer Abdur Rehman</b><br>Bahawalpur, Pakistan</div>
@@ -133,7 +147,7 @@
           </div>
 
           <p class="caption">I work with numbers, images and language. Select a star to explore a project.</p>
-          <a class="next" href="#research">Read my research <span>↗</span></a>
+          <a class="next" href="?view=stars" data-view="stars">Connect the stars <span>↗</span></a>
         </section>
         <section class="layer story mission" data-frame="mission" inert><h2>I build systems<br>that learn.</h2></section>
         <section class="layer story" data-frame="roots" inert>
@@ -147,7 +161,7 @@
         </section>
         <section class="layer story" data-frame="window" inert>
           <h2>Inside<br>my lab.</h2>
-          <p class="caption">The notebook holds my research. The globe opens three experiments you can run here.</p>
+          <p class="caption">The notebook holds my research. The globe opens my interactive AI experiments.</p>
           <a class="lit" href="#studio" aria-label="Enter the room through the lit window"></a>
         </section>
         <a id="skipRoom" class="pill" href="#studio">Skip to the room</a>
@@ -358,12 +372,12 @@
     </div>
   </dialog>
   <dialog id="lab" aria-label="Interactive AI lab">
-    <div class="labTop"><strong>AI lab<span>.</span></strong><button id="labClose" aria-label="Close AI lab">×</button></div>
+    <div class="labTop"><strong>AI lab<span>.</span></strong><button class="labMore" data-view="discover">More demos ↗</button><button id="labClose" aria-label="Close AI lab">×</button></div>
     <nav class="labTabs" aria-label="Demos"><button>Forecast</button><button>Vision</button><button>Text</button><button>Draw</button><button>Voice</button></nav>
     <div id="experiment"></div>
   </dialog>
   <dialog id="hub" aria-labelledby="hubName">
-    <div class="hubTop"><button id="hubHome" aria-label="Recruiter mode">O<span>.</span></button><h2 id="hubName"></h2><button id="hubClose" aria-label="Close panel">×</button></div>
+    <div class="hubTop"><button id="hubHome" aria-label="Recruiter mode">O<span>.</span></button><h2 id="hubName"></h2><button id="hubExplore" data-view="discover">Explore</button><button id="hubClose" aria-label="Close panel">×</button></div>
     <div id="hubBody"></div>
   </dialog>
   <dialog id="drawer" aria-labelledby="drawerTitle">
@@ -374,6 +388,7 @@
         <button id="moreWork" aria-label="Project options" aria-expanded="false" aria-controls="projectMenu"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="3" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="17" cy="10" r="1.7"/></svg></button>
         <nav id="projectMenu" aria-label="Project options" hidden>
           <button data-dest="saved">Saved projects <span data-count>0</span></button>
+          <button data-dest="compare">Compare projects <span>↗</span></button>
           <button data-dest="lab/3">Try the AI lab <span>↗</span></button>
           <button data-dest="study">Research results <span>↗</span></button>
           <button data-dest="github">GitHub activity <span>↗</span></button>
@@ -384,6 +399,7 @@
     </div>
     <div id="drawerContent"></div>
   </dialog>
+  <dialog id="case10" aria-label="Project case study"></dialog>
   <div role="status" id="status"></div>
   <noscript>
     <style>#journey,#lighting,#sound,#menu,#mainNav,#stardust,[data-open]{display:none!important}</style><p>Omer Abdur Rehman · AI/ML Engineer · <a href="assets/Omer-Abdur-Rehman-CV.pdf">Read my CV</a> · <a href="mailto:omerrehman000@gmail.com">Email</a></p>

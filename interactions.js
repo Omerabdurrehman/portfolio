@@ -30,6 +30,7 @@ window.portfolioUI=(()=>{
      ['Ask Omer','ask','Assistant','questions chat help assistant'],
      ['Contact Omer','letter','Contact','write email message job remote'],
      ['Download CV','cv','PDF','resume curriculum vitae download pdf'],
+     ...window.studio10.search,
      ...app.projects.map(([title,area,desc],i)=>[title,'work/'+i,'Project',[area,desc,projectTerms[i]].join(' ')]),
      ...['Forecast with news','Detect objects in photos','Analyse text sentiment','Draw a digit','Speak a digit'].map((title,i)=>
        [title,'lab/'+i,'AI lab',['random forest simulator','vision camera image scan boxes','language headline nlp','handwriting neural network','speech audio microphone voice'][i]]),
@@ -443,11 +444,19 @@ window.portfolioUI=(()=>{
    body.innerHTML=`<div class="shortlist"><span class="eyebrow">Your shortlist</span><h3></h3><p></p>
      <div class="savedRows"></div>
      <div class="actions8"><button class="action hot" data-dest="work">Browse all projects ↗</button>
-     <button class="action" data-dest="letter">Contact Omer</button></div>
+     <button class="action" data-dest="compare">Compare</button><button class="action" id="shareSaved">Share shortlist ↗</button></div><output class="copyState" role="status"></output><div class="shortURL" hidden><input readonly aria-label="Link to saved projects"></div>
      <div class="clearLine"><button class="clearSaved"><span>Hold to clear</span></button><output role="status"></output></div></div>`;
    const rows=$('.savedRows',body),title=$('h3',body),copy=$('p',body),line=$('.clearLine',body),clear=$('.clearSaved',line);
    statusFor(body);
    const browse=$('[data-dest="work"]',body);
+   const share=$('#shareSaved',body),result=$('.copyState',body),urlBox=$('.shortURL',body);
+   share.onclick=async()=>{
+     const link=window.studio10.shortlink([...saved].map(name=>keys.indexOf(name)));
+     const copied=await app.copyText(link);
+     urlBox.hidden=false;$('input',urlBox).value=link;
+     if(!copied)$('input',urlBox).select();
+     result.textContent=copied?'Link copied. Anyone with it can see these projects.':'Copy this link to share these projects.';
+   };
    const stop=confirmHold(clear,()=>{
      if(!hub.open||hub.dataset.view!=='saved')return;
      saved.clear();persist();browse.focus({preventScroll:true});
@@ -458,7 +467,8 @@ window.portfolioUI=(()=>{
      const focused=rows.contains(document.activeElement);
      title.textContent=saved.size===0?'Save a project for later':saved.size+' saved project'+(saved.size===1?'':'s');
      copy.textContent=(saved.size?'Choose a project to revisit it. ':'Select the heart beside a project to add it here. ')+(persistent?'Saved only in this browser.':'Storage is unavailable. This list lasts until you reload.');
-     rows.replaceChildren();line.hidden=!saved.size;
+     rows.replaceChildren();line.hidden=share.hidden=!saved.size;
+     result.textContent='';urlBox.hidden=true;
      for(const name of saved){
        const i=keys.indexOf(name),row=make('div','savedPair'),open=make('button','savedOpen');
        open.dataset.dest='work/'+i;
@@ -480,5 +490,5 @@ window.portfolioUI=(()=>{
      if(e.key===storeKey||e.key===null){saved=parse(e.newValue);refresh()}
    });
  }
- return {init,origin,glide,squash,skeleton,projectRows,recruiterRows,handoffImage,tilt,savedPanel};
+ return {heart,ids:()=>[...saved].map(name=>keys.indexOf(name)),init,origin,glide,squash,skeleton,projectRows,recruiterRows,handoffImage,tilt,savedPanel};
 })();

@@ -15,7 +15,7 @@ function activate(i){
   const current=++session;
   if(i===1||i>=3){
     const ready=ui.skeleton(sheet,tabs[i].textContent);
-    import('./perception.js?v=9').then(module=>{
+    import('./perception.js?v=10').then(module=>{
       if(current!==session||!lab.open)return;
       clean=module.experiment(i,sheet,vision,fn=>{clean=fn});
       ready();
@@ -33,7 +33,7 @@ function activate(i){
   source.textContent=['See Smart Stock Predictor','See Waste Detection','See my NLP projects'][i]+' ↗';
   source.onclick=()=>{lab.close();related(i)};
   sheet.append(source);
-  if(i===0)sheet.insertAdjacentHTML('beforeend','<button class="related studyLink" data-view="study">See real study results ↗</button>');
+  if(i===0)sheet.insertAdjacentHTML('beforeend','<button class="related" data-view="beat">Beat my model ↗</button><button class="related" data-view="tune">Tune the forest ↗</button><button class="related studyLink" data-view="study">See real study results ↗</button>');
 }
 tabs.forEach((btn,i)=>btn.onclick=()=>activate(i));
 document.getElementById('labClose').onclick=()=>lab.close();
@@ -51,7 +51,7 @@ window.openLab=(i,callback)=>{
 function seed(n){return ()=>((n=n*16807%2147483647)/2147483647)}
 // A small random forest regressor. Each tree learns from a bootstrap sample.
 // At each branch select the candidate split with the least within-node SSE.
-function forest(rows,features,rnd){
+function forest(rows,features,rnd,count=14,depth=5){
   function fit(items,depth){
     const avg=items.reduce((v,row)=>v+row.y,0)/items.length;
     if(items.length<7||!depth)return ()=>avg;
@@ -73,7 +73,7 @@ function forest(rows,features,rnd){
     const {f,cut}=best,left=fit(items.filter(r=>r.x[f]<cut),depth-1),right=fit(items.filter(r=>r.x[f]>=cut),depth-1);
     return x=>x[f]<cut?left(x):right(x);
   }
-  const trees=Array.from({length:14},()=>fit(rows.map(()=>rows[Math.floor(rnd()*rows.length)]),5));
+  const trees=Array.from({length:count},()=>fit(rows.map(()=>rows[Math.floor(rnd()*rows.length)]),depth));
   return x=>trees.reduce((sum,t)=>sum+t(x),0)/trees.length;
 }
 function sample(id){
@@ -86,13 +86,14 @@ function sample(id){
   }
   return data;
 }
-function evaluate(data,news){
+function evaluate(data,news,count=14,depth=5){
   const rand=seed(885);
   return data.slice(100).map((r,k)=>{
-    const predict=forest(data.slice(0,100+k),news?3:2,rand);
+    const predict=forest(data.slice(0,100+k),news?3:2,rand,count,depth);
     return {actual:r.base+r.y,estimate:r.base+predict(r.x)};
   });
 }
+window.forecastDemo={sample,evaluate,forest,seed};
 function forecast(){
   sheet.innerHTML=`<h2>Does news help?</h2>
     <p>Test a random forest on 30 simulated days. Toggle the news signal to see how the forecast error changes.</p>
