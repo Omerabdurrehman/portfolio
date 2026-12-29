@@ -9,18 +9,24 @@ let clean=()=>{},related,session=0;
 function activate(i){
   clean();clean=()=>{};
   tabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+  const ui=window.portfolioUI;
+  ui.glide(lab.querySelector('.labTabs'));
+  sheet.removeAttribute('aria-busy');
   const current=++session;
   if(i===1||i>=3){
-    sheet.innerHTML='<p role="status">Opening experiment…</p>';
-    import('./perception.js?v=8').then(module=>{
+    const ready=ui.skeleton(sheet,tabs[i].textContent);
+    import('./perception.js?v=9').then(module=>{
       if(current!==session||!lab.open)return;
       clean=module.experiment(i,sheet,vision,fn=>{clean=fn});
+      ready();
     }).catch(()=>{
       if(current!==session)return;
+      sheet.removeAttribute('aria-busy');
       sheet.innerHTML='<p role="status">Could not open the experiment. Choose the tab again to retry.</p>';
     });
   }else [forecast,vision,language][i]();
-  sheet.classList.remove('enter');void sheet.offsetHeight;sheet.classList.add('enter');
+  sheet.classList.remove('enter');
+  if(i===0||i===2){void sheet.offsetHeight;sheet.classList.add('enter')}
   lab.scrollTop=0;
   if(i===1||i>=3)return;
   const source=document.createElement('button');source.className='related';
@@ -126,16 +132,18 @@ function forecast(){
     function frame(i){
       inspect(i);
       area.setAttribute('width',px(i)+2);
+      run.style.setProperty('--done',(i+1)/30);
+      if(i<29)run.textContent='Finish '+Math.round((i+1)/30*100)+'%';
       const rmse=Math.sqrt(values.slice(0,i+1).reduce((t,x)=>t+(x.actual-x.estimate)**2,0)/(i+1));
       $('#errorMetric').textContent='RMSE  '+rmse.toFixed(2);
     }
     function complete(){
-      clearInterval(timer);timer=null;frame(29);run.textContent='Replay ↻';
+      clearInterval(timer);timer=null;frame(29);run.classList.remove('measuring');run.textContent='Replay ↻';
     }
     function replay(){
       clearInterval(timer);step=0;
       if(less.matches){complete();return}
-      run.textContent='Finish';frame(0);
+      run.classList.add('measuring');frame(0);
       timer=setInterval(()=>{if(++step>=29)complete();else frame(step)},75);
     }
     plot.onpointermove=e=>{
@@ -147,7 +155,7 @@ function forecast(){
     replay();
   }
   function calculate(){clearInterval(timer);values=evaluate(data,withNews.checked);paint()}
-  withNews.onchange=calculate;
+  withNews.onchange=()=>{window.portfolioUI.squash(withNews.nextElementSibling);calculate()};
   $('[data-sample]').onclick=()=>{data=sample(id+=37);calculate()};
   calculate();clean=()=>clearInterval(timer);
 }

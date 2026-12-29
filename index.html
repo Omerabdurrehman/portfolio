@@ -29,13 +29,15 @@
   <link rel="preload" href="assets/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="experience.css?v=8">
-  <script src="lab.js?v=8" defer></script>
+  <script src="lab.js?v=9" defer></script>
   <script src="motion.js?v=8" defer></script>
   <link rel="stylesheet" href="journey.css?v=8">
   <script src="flight.js?v=8" defer></script>
-  <script src="script.js?v=8" defer></script>
+  <script src="script.js?v=9" defer></script>
   <link rel="stylesheet" href="spotlight.css?v=8">
-  <script src="spotlight.js?v=8" defer></script>
+  <link rel="stylesheet" href="interactions.css?v=9">
+  <script src="interactions.js?v=9" defer></script>
+  <script src="spotlight.js?v=9" defer></script>
 </head>
 <body>
 
@@ -43,6 +45,7 @@
   <header>
     <div class="homeTools">
       <a class="wordmark" href="#home" aria-label="Omer, home">OMER<span>.</span></a>
+      <button id="findKey" aria-label="Search portfolio" aria-haspopup="dialog" aria-controls="finder" aria-expanded="false" aria-keyshortcuts="/" title="Search portfolio (/)"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9"><circle cx="10" cy="10" r="6.9"/><path d="m15 15 6 6"/></svg></button>
       <button class="consoleKey" data-view="terminal" aria-label="Open command terminal" aria-keyshortcuts="Control+k Meta+k" title="Open terminal (Ctrl + K)"><svg aria-hidden="true" viewBox="0 0 25 22" width="19" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 4 7 7-7 7M12 18h10"/></svg><kbd>Ctrl K</kbd></button>
       <button data-view="ask" id="askFloat" aria-label="Ask Omer" title="Ask Omer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q19.5 4 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4 19 0"/></svg></button>
     </div>
@@ -50,6 +53,8 @@
       <a href="#cv">CV</a><a href="#projects">Projects</a><a href="#research">Research</a>
       <a href="#lab-room">AI lab</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#about">About</a>
       <a class="menu-contact" href="#studio">Room</a><a href="#contact">Contact</a>
+      <button class="mobileItem" data-dest="saved">Saved projects <span data-count>0</span></button>
+      <button class="mobileItem" data-dest="terminal">Terminal <span>›_</span></button>
     </nav>
     <div class="tools">
       <button id="sound" aria-label="Ambient sound" aria-pressed="false" title="Turn on ambient sound"><i></i><i></i><i></i><i></i><i></i></button>
@@ -338,6 +343,20 @@
       </div>
     </div>
   </dialog>
+  <dialog id="finder" aria-label="Search portfolio">
+    <div class="finderBox">
+      <div class="findBar"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9"><circle cx="10" cy="10" r="6.9"/><path d="m15 15 6 6"/></svg>
+        <input id="findText" role="combobox" type="text" placeholder="Search projects, skills, demos…" aria-label="Search projects, skills and demos" aria-controls="findList" aria-expanded="true" aria-autocomplete="list" enterkeyhint="search" autocomplete="off" autocapitalize="none" maxlength="100" spellcheck="false" autofocus>
+        <button id="emptyQuery" hidden>Clear</button>
+        <button id="exitFind" aria-label="Close search">×</button>
+      </div>
+      <div class="findResults">
+        <div id="findMessage" role="status"></div>
+        <div id="findList" role="listbox" aria-label="Matches"></div>
+        <div class="findHelp"><span>↑ ↓ &nbsp; Choose</span><span>↵ &nbsp; Open</span><span>Esc &nbsp; Close</span></div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="lab" aria-label="Interactive AI lab">
     <div class="labTop"><strong>AI lab<span>.</span></strong><button id="labClose" aria-label="Close AI lab">×</button></div>
     <nav class="labTabs" aria-label="Demos"><button>Forecast</button><button>Vision</button><button>Text</button><button>Draw</button><button>Voice</button></nav>
@@ -348,7 +367,21 @@
     <div id="hubBody"></div>
   </dialog>
   <dialog id="drawer" aria-labelledby="drawerTitle">
-    <div class="panelbar"><h2 id="drawerTitle"></h2><button aria-label="Close" id="close" autofocus>×</button></div>
+    <div class="panelbar">
+      <h2 id="drawerTitle"></h2>
+      <div id="workTools">
+        <button class="savedLink" data-dest="saved" title="View saved projects"><span>Saved</span> <b data-count>0</b></button>
+        <button id="moreWork" aria-label="Project options" aria-expanded="false" aria-controls="projectMenu"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="3" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="17" cy="10" r="1.7"/></svg></button>
+        <nav id="projectMenu" aria-label="Project options" hidden>
+          <button data-dest="saved">Saved projects <span data-count>0</span></button>
+          <button data-dest="lab/3">Try the AI lab <span>↗</span></button>
+          <button data-dest="study">Research results <span>↗</span></button>
+          <button data-dest="github">GitHub activity <span>↗</span></button>
+          <button data-dest="recruiter">Recruiter mode <span>↗</span></button>
+        </nav>
+      </div>
+      <button aria-label="Close" id="close" autofocus>×</button>
+    </div>
     <div id="drawerContent"></div>
   </dialog>
   <div role="status" id="status"></div>

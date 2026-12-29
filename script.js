@@ -38,6 +38,8 @@ function rememberTheme(){
   try{localStorage.setItem('omer-theme',root.dataset.theme)}catch{}
 };
 function toggleMenu(on){
+  if(main.classList.contains('open')===on)return;
+  window.portfolioUI?.origin(menu,main);
   main.classList.toggle('open',on);menu.setAttribute('aria-expanded',String(on));menu.setAttribute('aria-label',on?'Close menu':'Open menu');
 }
 menu.onclick=()=>toggleMenu(!main.classList.contains('open'));
@@ -344,6 +346,7 @@ function openPanel(name,index=0){
     const projectButtons=n=>n<3?'<button class="trySmall" data-lab="'+n+'">Try a related demo ↗</button>':'';
     const links=n=>'<div class="projectLinks">'+projectButtons(n)+(n===0?'<button class="trySmall" data-view="study">Study results ↗</button>':'')+'</div><div class="diagram" data-flow="'+n+'"></div>';
     details.innerHTML=[projects[index],...projects.filter((_,i)=>i!==index)].map(([title,sub,txt,extra],i)=>'<details '+(i?'':'open')+'><summary><span><small>'+sub+'</small>'+title+'</span></summary><p>'+txt+'</p>'+links(projects.findIndex(p=>p[0]===title))+(extra||'')+'</details>').join('');
+    window.portfolioUI?.projectRows(details,index);
     window.mountFlows?.(details);
   }else if(name==='letter'){
     details.innerHTML=letter;
@@ -394,6 +397,7 @@ function nextShot(dir){
   const [n,alt]=gallery[shot];
   const im=$('.gallery img');if(!im)return;
   im.src='assets/stockprediction-'+n+'.jpeg';im.alt=alt;
+  window.portfolioUI?.handoffImage(im);
   $('.shotlabel').textContent=(shot+1)+' / '+gallery.length+' · '+alt;
 }
 drawer.addEventListener('keydown',e=>{
@@ -427,7 +431,7 @@ $('#schedule').onclick=()=>openPanel('meeting');
 effects=window.startJourney({$, $$, clamp,smooth,reduce,narrow,planets,requestDraw,openPanel,sectionsOnPage,framing,
   pan(x){pano=clamp(x);placeFallback();requestDraw();return pano}});
 // Keep the globe worker idle behind a demo or reading panel.
-const overlays=[drawer,$('#lab'),$('#hub')];
+const overlays=[drawer,$('#lab'),$('#hub'),$('#finder')];
 const watchPanels=new MutationObserver(()=>{
   dialogOpen=overlays.some(el=>el.open);
   if(dialogOpen&&!orbit.open)planets?.show(null);

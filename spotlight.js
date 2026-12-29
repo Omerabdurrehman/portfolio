@@ -32,7 +32,7 @@
  requestAnimationFrame(()=>start.classList.add('wired'));
 
  let seq=0,clean=()=>{};
- const names={recruiter:'Recruiter mode',ask:'Ask Omer',terminal:'Terminal',study:'Research',cards:'Achievements',github:'GitHub activity',kite:'A secret in the sky',lamp:'After hours'};
+ const names={saved:'Saved projects',recruiter:'Recruiter mode',ask:'Ask Omer',terminal:'Terminal',study:'Research',cards:'Achievements',github:'GitHub activity',kite:'A secret in the sky',lamp:'After hours'};
  const valid=name=>Object.hasOwn(names,name);
  function reset(){seq++;clean();clean=()=>{}}
  function dismiss(){
@@ -54,15 +54,17 @@
    reset();const id=seq;
    if(!hub.open){dismiss();hub.showModal()}
    title.textContent=names[name];hub.dataset.view=name;
-   body.innerHTML='<p class="loading" role="status">Opening…</p>';hub.scrollTop=0;
+   const ready=window.portfolioUI.skeleton(body,names[name]);
+   hub.scrollTop=0;
    try{
-     const ui=await import('./hub.js?v=8');
+     const ui=await import('./hub.js?v=9');
      if(seq!==id||!hub.open)return;
      clean=ui.mount(name,{hub,body,go,app,reduce,close})||(()=>{});
-     if(!reduce.matches)body.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:330,easing:'ease-out'});
+     ready();
      if(!body.contains(document.activeElement))close.focus({preventScroll:true});
    }catch(e){
      if(seq!==id)return;
+     body.removeAttribute('aria-busy');
      body.innerHTML='<p>There was a problem opening this panel. <button class="action" data-view="'+name+'">Retry</button></p>';console.error(e);
    }
  }
@@ -89,10 +91,11 @@
  for(const key of ['kite','lamp']){
    const btn=document.querySelector('[data-pin='+key+']');
    let wait,armed=false,from;
-   const cancel=()=>{clearTimeout(wait);from=null};
+   const cancel=()=>{clearTimeout(wait);from=null;btn.classList.remove('pressing')};
    btn.addEventListener('pointerdown',e=>{
      if(!e.isPrimary||e.button!==0)return;
      armed=false;cancel();from=[e.clientX,e.clientY];
+     btn.classList.add('pressing');
      wait=setTimeout(()=>{armed=true;show(key);cancel()},650);
    });
    btn.addEventListener('pointermove',e=>{if(from&&Math.hypot(e.clientX-from[0],e.clientY-from[1])>9)cancel()});
@@ -104,10 +107,10 @@
    },true);
  }
  window.mountFlows=root=>{
-   import('./hub.js?v=8').then(ui=>ui.diagrams(root,reduce)).catch(()=>{});
+   import('./hub.js?v=9').then(ui=>ui.diagrams(root,reduce)).catch(()=>{});
  };
+ window.portfolioUI.init(go);
  const direct=new URLSearchParams(location.search).get('view');
  if(valid(direct))show(direct);
  else if(direct==='lab')go('lab/3');
 })();
-

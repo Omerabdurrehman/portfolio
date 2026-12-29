@@ -23,8 +23,9 @@ function recruiter({body,app}){
    <div><div class="sectionHead"><h4>Education &amp; tools</h4></div>
    <p>BSc Computer Systems Engineering, The Islamia University of Bahawalpur, 2026</p><p>Python, SQL, scikit-learn, TensorFlow, Git and FastAPI</p></div></div>
    <div class="moreLinks">${btn('study','IEEE results ↗','bare')}${btn('cards','Achievements ↗','bare')}${btn('github','GitHub activity ↗','bare')}${btn('terminal','Terminal ↗','bare')}</div>
-   <div class="miniRow shareRow"><a href="mailto:${app.email}">${app.email}</a><button class="action" id="briefCopy">Copy profile link</button></div>
+   <div class="miniRow shareRow"> <a href="mailto:${app.email}">${app.email}</a><button class="action" id="briefCopy">Copy profile link</button></div>
    <output id="linkState" aria-live="polite"></output></article>`;
+ window.portfolioUI.recruiterRows(body);
  const url=new URL(location.href);url.search='?view=recruiter';url.hash='';
  body.querySelector('#briefCopy').onclick=async()=>{
    const el=body.querySelector('#linkState');
@@ -124,6 +125,7 @@ function ask({body}){
 }
 
 const commands=[
+ ['saved','View the projects you saved in this browser.','saved'],
  ['whoami','Omer Abdur Rehman · AI/ML engineer and researcher in Bahawalpur, Pakistan.','recruiter'],
  ['skills','Python · SQL · scikit-learn · YOLOv8 · TensorFlow · FinBERT · Ollama · FastAPI','stack'],
  ['projects','Smart Stock Predictor · Waste Detection · Portfolio-Pilot · 4 hardware projects','work'],
@@ -190,6 +192,7 @@ function study({body,reduce}){
  function paint(){
    const [,name,...values]=scores[ticker],delta=(1-values[1]/values[0])*100;
    options.forEach((b,i)=>b.setAttribute('aria-pressed',String(ticker===i)));
+   window.portfolioUI.glide(body.querySelector('.tickers'));
    body.querySelector('.finding b').textContent='↓ '+delta.toFixed(1)+'%';
    body.querySelector('.finding span').textContent='lower RMSE for '+name+' vs. the technical-only Random Forest';
    toggle.hidden=!!ticker;toggle.setAttribute('aria-expanded',String(more));toggle.textContent=more?'Show main comparison −':'Compare other models +';
@@ -209,9 +212,9 @@ function cards({body,app,reduce}){
  <div class="deck"><button class="credential"><span class="front8"></span><span class="back8"></span></button></div>
  <div class="cardNav"><button aria-label="Previous achievement">←</button><span aria-live="polite"></span><button aria-label="Next achievement">→</button></div>
  <div class="cardTabs">${['IEEE','Datheon','ARCH','PITB','Degree'].map(t=>`<button>${t}</button>`).join('')}</div>
- <p>Tap a card to turn it over. These cards summarise my milestones. You can contact me for supporting documents.</p> <div class="actions8"></div></div>`;
+ <p>Drag to browse or tap to turn a card over. These are summaries. Contact me for supporting documents.</p> <div class="actions8"></div></div>`;
  const card=body.querySelector('.credential'),deck=body.querySelector('.deck'),choices=body.querySelectorAll('.cardTabs button'),nav=body.querySelectorAll('.cardNav button');
- let index=0,flip=false,down;
+ let index=0,flip=false;
  function turn(on){flip=on;card.classList.toggle('turned',on);card.setAttribute('aria-pressed',String(on));[...card.children].forEach((p,i)=>p.setAttribute('aria-hidden',String(!!i!==on)))}
  function update(i){
    index=(i+items.length)%items.length;turn(false);
@@ -226,14 +229,13 @@ function cards({body,app,reduce}){
  }
  card.onclick=()=>turn(!flip);
  deck.onpointermove=e=>{
-   if(reduce.matches||e.pointerType!=='mouse')return;
+   if(reduce.matches||e.buttons||e.pointerType!=='mouse')return;
    const r=deck.getBoundingClientRect();
    card.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*16)+'deg');
    card.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*20)+'deg');
  };
  deck.onpointerleave=()=>{card.style.removeProperty('--rx');card.style.removeProperty('--ry')};
- deck.ontouchstart=e=>{down=e.touches[0].clientX};
- deck.ontouchend=e=>{const dx=e.changedTouches[0].clientX-down;if(Math.abs(dx)>48)update(index+(dx<0?1:-1))};
+ window.portfolioUI.tilt(deck,card,dir=>update(index+dir));
  nav[0].onclick=()=>update(index-1);nav[1].onclick=()=>update(index+1);choices.forEach((el,i)=>el.onclick=()=>update(i));
  body.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();update(index+(e.key==='ArrowRight'?1:-1))}};
  update(0);return ()=>{body.onkeydown=null};
@@ -356,5 +358,5 @@ function secret({body,reduce},key){
  }
 }
 export function mount(name,ctx){
- return ({ask,recruiter,study,cards,github,terminal,kite:secret,lamp:secret})[name](ctx,name);
+ return ({ask,recruiter,study,cards,github,terminal,saved:window.portfolioUI.savedPanel,kite:secret,lamp:secret})[name](ctx,name);
 }

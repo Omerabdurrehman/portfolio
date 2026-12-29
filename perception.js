@@ -106,7 +106,7 @@ function drawing(sheet){
 function detect(sheet,openBox){
  sheet.innerHTML=`<h2>What’s in the picture?</h2>
  <p>Choose a photo or scan my portrait. The detector looks for everyday objects and draws a box around each match.</p>
- <div class="labVisual detector"><canvas width="640" height="360" aria-label="Object detection results"></canvas><span class="scan8"></span></div>
+ <div class="labVisual detector waitingImage"><canvas width="640" height="360" aria-label="Object detection results"></canvas><span class="scan8"></span></div>
  <p class="detected" role="status">Ready to scan.</p>
  <div class="labActions"><input type="file" hidden accept="image/jpeg,image/png,image/webp"><button class="filled" data-picture>Choose photo ↑</button><button data-demo>Scan portrait</button><button data-manual>Match boxes ↗</button></div>
  <p class="fine">The first scan loads COCO-SSD with MobileNet from the web. This general detector runs locally, separate from my YOLOv8 waste project. Photos stay in your browser. Use JPG, WebP or PNG up to 12 MB.</p><button class="related" data-dest="work/1">See Waste Detection ↗</button>`;
@@ -114,12 +114,21 @@ function detect(sheet,openBox){
  const status=sheet.querySelector('.detected'),file=sheet.querySelector('input'),stage=sheet.querySelector('.detector');
  let version=0,alive=true;
  const buttons=sheet.querySelectorAll('[data-demo],[data-picture]');
- function busy(flag){stage.classList.toggle('scanning',flag);buttons.forEach(b=>b.disabled=flag)}
+ function busy(flag,upload=false){
+   stage.classList.toggle('scanning',flag);
+   buttons.forEach(b=>{
+     b.disabled=flag;
+     const running=flag&&b.hasAttribute(upload?'data-picture':'data-demo');
+     b.classList.toggle('scanningButton',running);
+     b.setAttribute('aria-busy',String(running));
+     b.textContent=running?'Scanning…':b.hasAttribute('data-demo')?'Scan portrait':'Choose photo ↑';
+   });
+ }
  async function scan(source,analyze){
    const seq=++version;
    let imageURL;
    try{
-     busy(analyze);
+     busy(analyze,!!source);
      if(source&&(!['image/jpeg','image/png','image/webp'].includes(source.type)||source.size>12582912)){
        status.textContent='Choose a JPG, WebP or PNG up to 12 MB.';return;
      }
@@ -130,6 +139,7 @@ function detect(sheet,openBox){
      const s=Math.min(1,820/Math.max(img.naturalWidth,img.naturalHeight));
      canvas.width=Math.max(1,Math.round(img.naturalWidth*s));canvas.height=Math.max(1,Math.round(img.naturalHeight*s));
      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     stage.classList.remove('waitingImage');
      if(!analyze)return;
      status.textContent='Loading the detector…';
      const detector=await model('vision');
@@ -148,6 +158,7 @@ function detect(sheet,openBox){
      }
      status.textContent=names.length?names.join('  ·  '):'No confident matches. Try a clear picture of a person, vehicle, bottle or animal.';
    }catch(e){
+     stage.classList.remove('waitingImage');
      if(alive)status.textContent=e.name==='EncodingError'?'Could not read the image. Try another photo.':'The detector could not load. Check your connection or try Match boxes.';
    }finally{if(imageURL)URL.revokeObjectURL(imageURL);if(alive&&version===seq)busy(false)}
  }
